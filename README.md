@@ -9,19 +9,15 @@ and an in-memory cart experience.
 
 ## Screenshots
 
-<p align="center">
-  <img src="assets/screenshots/welcome.png" width="23%" alt="Book App welcome">
-  <img src="assets/screenshots/register.png" width="23%" alt="Book App registration">
-  <img src="assets/screenshots/login.png" width="23%" alt="Book App login">
-  <img src="assets/screenshots/home.png" width="23%" alt="Book App home">
-</p>
+Captured from the running app on Android.
 
-<p align="center">
-  <img src="assets/screenshots/categories.png" width="23%" alt="Book App categories">
-  <img src="assets/screenshots/book_details.png" width="23%" alt="Book App details">
-  <img src="assets/screenshots/cart.png" width="23%" alt="Book App cart">
-  <img src="assets/screenshots/profile.png" width="23%" alt="Book App profile">
-</p>
+| Welcome | Register | Login | Home |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/01-welcome.png" width="200" alt="Book App welcome"> | <img src="docs/screenshots/02-register.png" width="200" alt="Book App register"> | <img src="docs/screenshots/03-login.png" width="200" alt="Book App login"> | <img src="docs/screenshots/04-home.png" width="200" alt="Book App home"> |
+
+| Categories | Book details | Cart | Profile |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/05-categories.png" width="200" alt="Book App categories"> | <img src="docs/screenshots/06-book-details.png" width="200" alt="Book App book details"> | <img src="docs/screenshots/07-cart.png" width="200" alt="Book App cart"> | <img src="docs/screenshots/08-profile.png" width="200" alt="Book App profile"> |
 
 ## Features
 
