@@ -119,9 +119,11 @@ Security rules live in `firestore.rules`; deploy with `firebase deploy --only fi
 
 ```bash
 dart format --output=none --set-exit-if-changed lib test
-flutter analyze --fatal-infos
+flutter analyze --fatal-infos --fatal-warnings
 flutter test --coverage
 ```
+
+The `Flutter CI` workflow runs the same three commands on every pull request, then builds an unsigned iOS release and, when the `GOOGLE_SERVICES_JSON_B64` secret is set, an Android App Bundle.
 
 Unit tests cover the API client (with a scripted HTTP adapter), models, validators, cart money math and `BookController`. Widget tests cover splash routing, Home loading/error/empty/success, and the form widgets.
 
@@ -145,6 +147,10 @@ Keep `build/symbols` to symbolicate crash reports. The remaining manual release 
 - Checkout displays a planned-feature message and does not process payments
 - Firebase emulator and end-to-end tests are not configured
 - Localization/RTL and dark mode are not yet supported (see docs/PROGRESS.md)
+
+## License
+
+Released under the [MIT License](LICENSE).
 
 ## Maintainer
 
