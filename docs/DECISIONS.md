@@ -21,6 +21,10 @@ Decisions made on the owner's behalf during the production-readiness pass. Each 
 | D-015 | No certificate pinning | Pin Google APIs | Google rotates certificates; pinning a public, keyless API adds outage risk for little gain. |
 | D-016 | No new test dependencies (hand-written fakes instead of mocktail/firebase mocks) | mocktail, firebase_auth_mocks | AGENTS.md restricts pubspec changes. Fakes cover the domain layer. Auth controllers need `firebase_auth_mocks` to reach coverage targets (follow-up). |
 | D-017 | CI targets the **stable** channel. The local machine uses beta 3.48 | Pin a version | Stable is what ships. Pin `flutter-version` once a release version is chosen. |
+| D-018 | Keep the cart and saved books on the device per account with `shared_preferences` | Firestore sync; stay in memory | Losing the cart on restart was a visible defect. Local storage needs no backend or rules change. Sync can replace `BookShelf` later. Adds one dependency. |
+| D-019 | Remove the "Coming soon" settings tiles (supersedes that part of D-011) and add edit name, password reset and About | Keep them | A tile that does nothing is a dead control. Only working actions are listed. **User-visible.** |
+| D-020 | Open Google Books previews with `url_launcher` | In-app web view | Smallest dependency that opens the link in the browser or Google Books app. |
+| D-021 | Apply the Google Services Gradle plugin only when `google-services.json` exists | Always require it | Contributors can build and browse books without a Firebase project. Builds with the file are unchanged. |
 
 ## Gap analysis (product level, nothing implemented)
 

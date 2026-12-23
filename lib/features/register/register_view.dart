@@ -5,6 +5,7 @@ import 'package:book_app/features/login/login_binding.dart';
 import 'package:book_app/features/login/login_view.dart';
 import 'package:book_app/features/register/register_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 class RegisterView extends GetView<RegisterController> {
@@ -16,6 +17,7 @@ class RegisterView extends GetView<RegisterController> {
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.transparent,
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
         centerTitle: true,
         title: const Text(
           'Register',
@@ -119,10 +121,14 @@ class RegisterView extends GetView<RegisterController> {
                 children: [
                   const Text(
                     'Already a member? ',
-                    style: TextStyle(fontSize: 14),
+                    style: TextStyle(
+                      fontSize: 14,
+                      // Theme grey is too light to read on this background.
+                      color: Color(0xFF5F5F5F),
+                    ),
                   ),
-                  GestureDetector(
-                    onTap: () {
+                  TextButton(
+                    onPressed: () {
                       FocusManager.instance.primaryFocus?.unfocus();
                       Get.off<void>(
                         () => const LoginView(),
@@ -137,7 +143,7 @@ class RegisterView extends GetView<RegisterController> {
                 ],
               ),
 
-              const SizedBox(height: 40),
+              const SizedBox(height: 28),
             ],
           ),
         ),

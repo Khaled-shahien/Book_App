@@ -5,7 +5,6 @@ class CategoryCard extends StatelessWidget {
   final String name;
   final String icon;
   final Color color;
-  final String count;
   final VoidCallback onTap;
 
   const CategoryCard({
@@ -13,7 +12,6 @@ class CategoryCard extends StatelessWidget {
     required this.name,
     required this.icon,
     required this.color,
-    required this.count,
     required this.onTap,
   });
 
@@ -23,26 +21,29 @@ class CategoryCard extends StatelessWidget {
       builder: (context, constraints) {
         final isSmall = constraints.maxWidth < 150;
 
-        return GestureDetector(
-          onTap: onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.2),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                _buildBackgroundCircle(isSmall),
-                _buildContent(isSmall),
-                _buildArrowIndicator(isSmall),
-              ],
+        return Semantics(
+          button: true,
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.2),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Stack(
+                children: [
+                  _buildBackgroundCircle(isSmall),
+                  _buildContent(isSmall),
+                  _buildArrowIndicator(isSmall),
+                ],
+              ),
             ),
           ),
         );
@@ -99,50 +100,22 @@ class CategoryCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Text(icon, style: TextStyle(fontSize: isSmall ? 20 : 28)),
+      child: ExcludeSemantics(
+        child: Text(icon, style: TextStyle(fontSize: isSmall ? 20 : 28)),
+      ),
     );
   }
 
   Widget _buildInfo(bool isSmall) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: isSmall ? 13 : 16,
-            fontWeight: FontWeight.bold,
-            color: const Color(0xFF2D3142),
-          ),
-        ),
-        const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            children: [
-              Text(
-                count,
-                style: TextStyle(
-                  fontSize: isSmall ? 10 : 12,
-                  color: Colors.grey[600],
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                'books',
-                style: TextStyle(
-                  fontSize: isSmall ? 10 : 12,
-                  color: Colors.grey[500],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+    return Text(
+      name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: isSmall ? 13 : 16,
+        fontWeight: FontWeight.bold,
+        color: const Color(0xFF2D3142),
+      ),
     );
   }
 

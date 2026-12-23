@@ -1,9 +1,12 @@
 // screens/book_details_page.dart
 import 'package:book_app/core/controllers/nav_controller.dart';
 import 'package:book_app/core/models/book_model.dart';
+import 'package:book_app/core/utils/app_logger.dart';
 import 'package:book_app/features/cart/cart_manager.dart';
+import 'package:book_app/features/saved/save_book_button.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class BookDetailsPage extends StatefulWidget {
   final BookModel book;
@@ -57,6 +60,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
+          persist: MediaQuery.accessibleNavigationOf(context),
           action: SnackBarAction(
             label: 'View Cart',
             textColor: Colors.white,
@@ -69,6 +73,25 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
             },
           ),
         ),
+      );
+  }
+
+  Future<void> _openPreview() async {
+    final messenger = ScaffoldMessenger.of(context);
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        widget.book.googleBooksUrl!,
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (e, st) {
+      AppLogger.reportError(e, st, reason: 'open preview failed');
+    }
+    if (opened) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Could not open Google Books.')),
       );
   }
 
@@ -93,6 +116,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
+          persist: MediaQuery.accessibleNavigationOf(context),
           action: SnackBarAction(
             label: 'Undo',
             textColor: Colors.white,
@@ -140,24 +164,11 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
       pinned: true,
       backgroundColor: const Color(0xFF6C63FF),
       leading: IconButton(
+        tooltip: 'Back',
         icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
         onPressed: () => Navigator.pop(context),
       ),
-      actions: [
-        IconButton(
-          icon: Icon(
-            _isInCart ? Icons.favorite : Icons.favorite_border,
-            color: Colors.white,
-          ),
-          onPressed: () {
-            if (_isInCart) {
-              _removeFromCart();
-            } else {
-              _addToCart();
-            }
-          },
-        ),
-      ],
+      actions: [SaveBookButton(book: widget.book, color: Colors.white)],
       flexibleSpace: FlexibleSpaceBar(
         background: Stack(
           fit: StackFit.expand,
@@ -556,11 +567,9 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
           const SizedBox(width: 12),
           Expanded(
             child: OutlinedButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Preview coming soon!')),
-                );
-              },
+              onPressed: widget.book.googleBooksUrl == null
+                  ? null
+                  : _openPreview,
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFF6C63FF),
                 padding: const EdgeInsets.symmetric(vertical: 16),

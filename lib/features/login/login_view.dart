@@ -4,6 +4,7 @@ import 'package:book_app/core/widgets/custom_textform.dart';
 import 'package:book_app/features/login/login_controller.dart';
 import 'package:book_app/features/register/register_binding.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../register/register_view.dart';
@@ -18,6 +19,7 @@ class LoginView extends GetView<LoginController> {
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.transparent,
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
         centerTitle: true,
         title: const Text(
           'Get Started',
@@ -110,10 +112,14 @@ class LoginView extends GetView<LoginController> {
                 children: [
                   const Text(
                     "Don't have an account? ",
-                    style: TextStyle(fontSize: 14),
+                    style: TextStyle(
+                      fontSize: 14,
+                      // Theme grey is too light to read on this background.
+                      color: Color(0xFF5F5F5F),
+                    ),
                   ),
-                  GestureDetector(
-                    onTap: () {
+                  TextButton(
+                    onPressed: () {
                       FocusManager.instance.primaryFocus?.unfocus();
                       Get.off<void>(
                         () => const RegisterView(),
@@ -131,7 +137,7 @@ class LoginView extends GetView<LoginController> {
                 ],
               ),
 
-              const SizedBox(height: 40),
+              const SizedBox(height: 28),
             ],
           ),
         ),

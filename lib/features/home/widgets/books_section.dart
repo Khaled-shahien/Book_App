@@ -3,6 +3,7 @@
 
 import 'package:book_app/core/models/book_model.dart';
 import 'package:book_app/features/details/book_details_page.dart';
+import 'package:book_app/features/saved/save_book_button.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -132,20 +133,9 @@ class BookCard extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: 8,
-          right: 8,
-          child: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.favorite_border,
-              size: 16,
-              color: Color(0xFF6C63FF),
-            ),
-          ),
+          top: 0,
+          right: 0,
+          child: SaveBookButton(book: book, onCover: true),
         ),
       ],
     );
@@ -164,6 +154,7 @@ class BookCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
+              color: Color(0xFF2D3142),
               height: 1.2,
             ),
           ),
@@ -240,6 +231,7 @@ class CompactBookCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
+                    color: Color(0xFF2D3142),
                     height: 1.2,
                   ),
                 ),
