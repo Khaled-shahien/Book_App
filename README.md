@@ -9,7 +9,9 @@ saved books, and a cart that is kept on the device for each account.
 
 ## Screenshots
 
-Captured from the running app on Android.
+Captured from the running app on Android. Home and the screens after it come from
+the demo entry point (`tool/demo_main.dart`), which opens without an account and
+shows sample classics when the Google Books API refuses a request.
 
 | Welcome | Register | Login | Home |
 |:---:|:---:|:---:|:---:|
@@ -18,6 +20,10 @@ Captured from the running app on Android.
 | Categories | Book details | Cart | Profile |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/05-categories.png" width="200" alt="Book App categories"> | <img src="docs/screenshots/06-book-details.png" width="200" alt="Book App book details"> | <img src="docs/screenshots/07-cart.png" width="200" alt="Book App cart"> | <img src="docs/screenshots/08-profile.png" width="200" alt="Book App profile"> |
+
+| Saved books |
+|:---:|
+| <img src="docs/screenshots/09-saved.png" width="200" alt="Book App saved books"> |
 
 ## Features
 
@@ -120,6 +126,10 @@ template once (the copies are git-ignored):
 cp env/dev.example.json env/dev.json
 flutter run --dart-define-from-file=env/dev.json
 ```
+
+Without a key, Google Books often answers with "429 Too Many Requests"; the app
+then shows its error state with a retry button. Setting your own `BOOKS_API_KEY`
+avoids most of these.
 
 Keys: `APP_ENV`, `BOOKS_API_BASE_URL`, `BOOKS_API_KEY` (optional). See
 `lib/core/config/app_config.dart`.
