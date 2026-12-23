@@ -2,7 +2,7 @@
 
 Book App is a Flutter book-discovery application built around the Google Books
 API. It supports category browsing, book search, account flows, book details,
-and an in-memory cart experience.
+saved books, and a cart that is kept on the device for each account.
 
 > Portfolio project. Checkout is a prototype and the application is not
 > published to a public app store.
@@ -25,8 +25,12 @@ Captured from the running app on Android.
 - Google Books discovery and category browsing
 - Search and reusable book cards
 - Book details with resilient thumbnail and metadata handling
-- In-memory cart add, remove, and clear actions
-- Account and bottom-navigation screens
+- Saved books: the heart on a book keeps it in its own list, separate from the cart
+- Google Books preview opened from the details page
+- Cart with add, remove, clear, and undo. Cart and saved books are kept on the
+  device per account and are restored after a restart
+- Account screen: edit name, password reset email, sign out, and account deletion
+- Loading, empty, and error states with retry on the book lists
 
 ## Tech stack
 
@@ -34,6 +38,8 @@ Captured from the running app on Android.
 - **State and navigation:** GetX controllers, bindings, and routes
 - **Networking:** Dio with timeout and connection error handling
 - **Content:** Google Books API
+- **On-device storage:** `shared_preferences`
+- **External links:** `url_launcher`
 - **Accounts:** Firebase Authentication and Cloud Firestore
 - **UI:** Material components, Google Fonts, reusable book widgets
 
@@ -46,12 +52,17 @@ does not claim a full Clean Architecture implementation.
 ```text
 lib/
 ├── core/
-│   ├── api/
+│   ├── api/            Google Books client (Dio)
+│   ├── auth/           sign-out, account deletion, error messages
+│   ├── config/         values passed with --dart-define
 │   ├── controllers/
+│   ├── error/          typed failures
 │   ├── firebase/
 │   ├── models/
 │   ├── routes/
+│   ├── storage/        per-account book lists on the device
 │   ├── theme/
+│   ├── utils/
 │   └── widgets/
 ├── features/
 │   ├── account/
@@ -61,10 +72,21 @@ lib/
 │   ├── home/
 │   ├── login/
 │   ├── register/
+│   ├── saved/
 │   ├── splash/
 │   └── welcome/
 └── main.dart
+tool/demo_main.dart     run the signed-in screens without Firebase
 ```
+
+### Data flow
+
+1. `BookController` asks `BookServices` for books. The service calls the Google
+   Books API and turns failures into a typed `Failure`.
+2. Views listen to the controller and show loading, content, empty, or error.
+3. The cart and saved books are two `BookShelf` lists. Each is opened with the
+   signed-in user's id, writes every change to the device, and is closed on
+   sign-out so the next account never sees them.
 
 ## Getting started
 
@@ -79,6 +101,14 @@ git clone https://github.com/Khaled-shahien/Book_App.git
 cd Book_App
 flutter pub get
 flutter run
+```
+
+To look around without a Firebase project, run the demo entry point. It opens
+the signed-in screens with real Google Books data; sign-in, registration, and
+profile changes do not work in it:
+
+```bash
+flutter run -t tool/demo_main.dart
 ```
 
 ### Environments (dev / staging / prod)
@@ -97,7 +127,8 @@ Keys: `APP_ENV`, `BOOKS_API_BASE_URL`, `BOOKS_API_KEY` (optional). See
 ### Firebase
 
 Firebase configuration files are intentionally ignored and must not be
-committed. Generate them locally with the FlutterFire CLI:
+committed. The Android app builds without them, but account features then show
+an error. Generate them locally with the FlutterFire CLI:
 
 ```bash
 dart pub global activate flutterfire_cli
@@ -118,8 +149,9 @@ flutter test --coverage
 ```
 
 Unit tests cover the API client (with a scripted HTTP adapter), models,
-validators, cart money math and `BookController`. Widget tests cover splash
-routing, Home loading/error/empty/success, and the form widgets.
+validators, cart money math, on-device storage and `BookController`. Widget
+tests cover splash routing, Home loading/error/empty/success, saved books, and
+the form widgets.
 
 The `Flutter CI` workflow runs the same three commands on every pull request,
 then builds an unsigned iOS release and, when the `GOOGLE_SERVICES_JSON_B64`
@@ -143,8 +175,8 @@ decisions are in [docs/](docs/).
 
 ## Project status
 
-- Cart state is in memory and is not restored after the app restarts
-- Checkout displays a planned-feature message and does not process payments
+- Cart and saved books stay on one device; they are not synced to the account
+- There is no checkout: prices are a flat demo value and no payment is processed
 - Firebase emulator and end-to-end tests are not configured
 - Localization/RTL and dark mode are not yet supported (see
   [docs/PROGRESS.md](docs/PROGRESS.md))

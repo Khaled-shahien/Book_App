@@ -31,18 +31,18 @@ class _AccountPageState extends State<AccountPage> {
   }
 
   Future<void> _loadUserData() async {
-    currentUser = FirebaseAuth.instance.currentUser;
-    final user = currentUser;
-    if (user != null) {
-      try {
+    try {
+      // Throws when Firebase could not start; the page must still load.
+      final user = currentUser = FirebaseAuth.instance.currentUser;
+      if (user != null) {
         final doc = await FirebaseFirestore.instance
             .collection('users')
             .doc(user.uid)
             .get();
         userData = doc.data();
-      } catch (e, st) {
-        AppLogger.reportError(e, st, reason: 'load user profile failed');
       }
+    } catch (e, st) {
+      AppLogger.reportError(e, st, reason: 'load user profile failed');
     }
     if (!mounted) return;
     setState(() => isLoading = false);

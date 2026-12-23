@@ -53,6 +53,20 @@ void main() {
     expect(shelf.items, isEmpty);
   });
 
+  test('a book added while the shelf is loading is kept', () async {
+    final first = BookShelf('saved');
+    await first.open('u1');
+    first.add(book(id: 'old'));
+    await pumpEventQueue();
+
+    final second = BookShelf('saved');
+    final opening = second.open('u1');
+    second.add(book(id: 'new'));
+    await opening;
+
+    expect(second.items.map((b) => b.id), ['old', 'new']);
+  });
+
   test('damaged storage opens as an empty shelf', () async {
     for (final value in ['not json', '{}', '[1, {"title": "no id"}]']) {
       SharedPreferences.setMockInitialValues({'cart_v1_sara': value});

@@ -61,6 +61,7 @@ class _CartPageState extends State<CartPage>
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
+          persist: MediaQuery.accessibleNavigationOf(context),
           action: SnackBarAction(
             label: 'Undo',
             textColor: Colors.white,
@@ -97,6 +98,7 @@ class _CartPageState extends State<CartPage>
                     content: const Text('Cart cleared'),
                     backgroundColor: Colors.green.shade600,
                     behavior: SnackBarBehavior.floating,
+                    persist: MediaQuery.accessibleNavigationOf(context),
                     action: SnackBarAction(
                       label: 'Undo',
                       textColor: Colors.white,

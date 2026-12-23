@@ -3,6 +3,7 @@ import 'package:book_app/core/models/book_model.dart';
 import 'package:book_app/core/widgets/error_state_view.dart';
 import 'package:book_app/features/details/book_details_page.dart';
 import 'package:book_app/features/home/data/controllers/book_controller.dart';
+import 'package:book_app/features/saved/save_book_button.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -290,7 +291,7 @@ class BookGridCard extends StatelessWidget {
           ),
         ),
         _buildCategoryBadge(constraints, isSmall),
-        _buildFavoriteButton(isSmall),
+        _buildFavoriteButton(),
       ],
     );
   }
@@ -323,22 +324,11 @@ class BookGridCard extends StatelessWidget {
     );
   }
 
-  Widget _buildFavoriteButton(bool isSmall) {
+  Widget _buildFavoriteButton() {
     return Positioned(
-      top: 6,
-      right: 6,
-      child: Container(
-        padding: EdgeInsets.all(isSmall ? 4 : 6),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          Icons.favorite_border,
-          size: isSmall ? 14 : 16,
-          color: color,
-        ),
-      ),
+      top: 0,
+      right: 0,
+      child: SaveBookButton(book: book, color: color, onCover: true),
     );
   }
 

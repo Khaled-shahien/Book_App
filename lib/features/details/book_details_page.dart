@@ -3,9 +3,8 @@ import 'package:book_app/core/controllers/nav_controller.dart';
 import 'package:book_app/core/models/book_model.dart';
 import 'package:book_app/core/utils/app_logger.dart';
 import 'package:book_app/features/cart/cart_manager.dart';
-import 'package:book_app/features/saved/saved_books.dart';
+import 'package:book_app/features/saved/save_book_button.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -61,6 +60,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
+          persist: MediaQuery.accessibleNavigationOf(context),
           action: SnackBarAction(
             label: 'View Cart',
             textColor: Colors.white,
@@ -116,6 +116,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
+          persist: MediaQuery.accessibleNavigationOf(context),
           action: SnackBarAction(
             label: 'Undo',
             textColor: Colors.white,
@@ -167,29 +168,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
         icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
         onPressed: () => Navigator.pop(context),
       ),
-      actions: [
-        ListenableBuilder(
-          listenable: savedBooks,
-          builder: (context, _) {
-            final saved = savedBooks.contains(widget.book);
-            return IconButton(
-              tooltip: saved ? 'Remove from saved books' : 'Save book',
-              icon: Icon(
-                saved ? Icons.favorite : Icons.favorite_border,
-                color: Colors.white,
-              ),
-              onPressed: () {
-                HapticFeedback.selectionClick();
-                if (saved) {
-                  savedBooks.remove(widget.book);
-                } else {
-                  savedBooks.add(widget.book);
-                }
-              },
-            );
-          },
-        ),
-      ],
+      actions: [SaveBookButton(book: widget.book, color: Colors.white)],
       flexibleSpace: FlexibleSpaceBar(
         background: Stack(
           fit: StackFit.expand,

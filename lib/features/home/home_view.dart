@@ -6,6 +6,7 @@ import 'package:book_app/core/models/book_model.dart';
 import 'package:book_app/core/widgets/error_state_view.dart';
 import 'package:book_app/features/home/data/controllers/book_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import 'widgets/books_section.dart';
@@ -21,49 +22,53 @@ class HomeView extends GetView<BookController> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FE),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: controller.refreshSearch,
-          child: Obx(() {
-            final books = controller.books;
-            final loading = controller.isLoading.value;
-            return CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                HomeAppBar(onSearch: _showSearchDialog),
-                // Keep the category chips visible in every state so the user
-                // can always switch category, even after an error.
-                if (!(loading && books.isEmpty))
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 20),
-                      child: CategoryChips(controller: controller),
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        // The strip behind the status bar is light on this screen.
+        value: SystemUiOverlayStyle.dark,
+        child: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: controller.refreshSearch,
+            child: Obx(() {
+              final books = controller.books;
+              final loading = controller.isLoading.value;
+              return CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  HomeAppBar(onSearch: _showSearchDialog),
+                  // Keep the category chips visible in every state so the user
+                  // can always switch category, even after an error.
+                  if (!(loading && books.isEmpty))
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 20),
+                        child: CategoryChips(controller: controller),
+                      ),
                     ),
-                  ),
-                if (loading && books.isNotEmpty)
-                  const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
-                      child: LinearProgressIndicator(minHeight: 2),
+                  if (loading && books.isNotEmpty)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+                        child: LinearProgressIndicator(minHeight: 2),
+                      ),
                     ),
-                  ),
-                if (loading && books.isEmpty)
-                  _buildLoading()
-                else if (controller.hasError && books.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: ErrorStateView(
-                      message: controller.errorMessage.value,
-                      onRetry: controller.refreshSearch,
-                    ),
-                  )
-                else if (books.isEmpty)
-                  _buildEmpty()
-                else
-                  _buildContent(books),
-              ],
-            );
-          }),
+                  if (loading && books.isEmpty)
+                    _buildLoading()
+                  else if (controller.hasError && books.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: ErrorStateView(
+                        message: controller.errorMessage.value,
+                        onRetry: controller.refreshSearch,
+                      ),
+                    )
+                  else if (books.isEmpty)
+                    _buildEmpty()
+                  else
+                    _buildContent(books),
+                ],
+              );
+            }),
+          ),
         ),
       ),
     );

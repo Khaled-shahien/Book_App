@@ -26,10 +26,16 @@ class BookShelf extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       final stored = _decode(prefs.getString(key));
+      // Books added while this was loading belong to the same user.
+      final addedMeanwhile = _key == null
+          ? _items.where((book) => !stored.any((s) => s.id == book.id)).toList()
+          : const <BookModel>[];
       _items
         ..clear()
-        ..addAll(stored);
+        ..addAll(stored)
+        ..addAll(addedMeanwhile);
       _key = key;
+      if (addedMeanwhile.isNotEmpty) unawaited(_save());
       notifyListeners();
     } catch (e, st) {
       AppLogger.reportError(e, st, reason: 'open $name failed');

@@ -11,7 +11,43 @@ class WelcomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final heroHeight = (MediaQuery.sizeOf(context).height * 0.48).clamp(
+      200.0,
+      450.0,
+    );
     return Scaffold(
+      // The actions stay visible on short screens while the text scrolls.
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.only(bottom: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            CustomLoginButton(
+              onPressed: () {
+                Get.to<void>(() => const LoginView(), binding: LoginBinding());
+              },
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: () {
+                Get.to<void>(
+                  () => const RegisterView(),
+                  binding: RegisterBinding(),
+                );
+              },
+              child: const Text(
+                'Register',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF121212),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -20,7 +56,7 @@ class WelcomePage extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   Container(
-                    height: 450,
+                    height: heroHeight,
                     decoration: const BoxDecoration(
                       image: DecorationImage(
                         image: AssetImage('assets/images/home.png'),
@@ -43,7 +79,7 @@ class WelcomePage extends StatelessWidget {
                 ],
               ),
 
-              const SizedBox(height: 100),
+              const SizedBox(height: 86),
 
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 24),
@@ -60,35 +96,7 @@ class WelcomePage extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 80),
-
-              CustomLoginButton(
-                onPressed: () {
-                  Get.to<void>(
-                    () => const LoginView(),
-                    binding: LoginBinding(),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 12),
-
-              TextButton(
-                onPressed: () {
-                  Get.to<void>(
-                    () => const RegisterView(),
-                    binding: RegisterBinding(),
-                  );
-                },
-                child: const Text(
-                  'Register',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF121212),
-                  ),
-                ),
-              ),
+              const SizedBox(height: 16),
             ],
           ),
         ),

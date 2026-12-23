@@ -2,6 +2,7 @@ import 'package:book_app/core/widgets/book_cover_image.dart';
 import 'package:book_app/features/details/book_details_page.dart';
 import 'package:book_app/features/saved/saved_books.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 class SavedBooksPage extends StatelessWidget {
@@ -11,7 +12,10 @@ class SavedBooksPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      appBar: AppBar(title: const Text('Saved Books')),
+      appBar: AppBar(
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
+        title: const Text('Saved Books'),
+      ),
       body: ListenableBuilder(
         listenable: savedBooks,
         builder: (context, _) {

@@ -9,22 +9,22 @@ class CategoriesPage extends StatelessWidget {
   const CategoriesPage({super.key});
 
   static const _categories = [
-    {'name': 'Fiction', 'icon': '📚', 'color': 0xFFFF6B9D, 'count': '2,450'},
-    {'name': 'Science', 'icon': '🔬', 'color': 0xFF4CAF50, 'count': '1,820'},
-    {'name': 'History', 'icon': '📜', 'color': 0xFFFFA726, 'count': '1,650'},
-    {'name': 'Technology', 'icon': '💻', 'color': 0xFF26C6DA, 'count': '2,100'},
-    {'name': 'Art', 'icon': '🎨', 'color': 0xFF9C27B0, 'count': '980'},
-    {'name': 'Biography', 'icon': '👤', 'color': 0xFFEF5350, 'count': '1,340'},
-    {'name': 'Business', 'icon': '💼', 'color': 0xFF5C6BC0, 'count': '1,890'},
-    {'name': 'Psychology', 'icon': '🧠', 'color': 0xFFAB47BC, 'count': '1,520'},
-    {'name': 'Philosophy', 'icon': '🤔', 'color': 0xFF78909C, 'count': '890'},
-    {'name': 'Romance', 'icon': '💕', 'color': 0xFFEC407A, 'count': '3,200'},
-    {'name': 'Mystery', 'icon': '🔍', 'color': 0xFF7E57C2, 'count': '1,750'},
-    {'name': 'Fantasy', 'icon': '🐉', 'color': 0xFF42A5F5, 'count': '2,680'},
-    {'name': 'Self-Help', 'icon': '✨', 'color': 0xFFFFCA28, 'count': '1,920'},
-    {'name': 'Travel', 'icon': '✈️', 'color': 0xFF26A69A, 'count': '1,150'},
-    {'name': 'Cooking', 'icon': '🍳', 'color': 0xFFFF7043, 'count': '840'},
-    {'name': 'Sports', 'icon': '⚽', 'color': 0xFF66BB6A, 'count': '670'},
+    {'name': 'Fiction', 'icon': '📚', 'color': 0xFFFF6B9D},
+    {'name': 'Science', 'icon': '🔬', 'color': 0xFF4CAF50},
+    {'name': 'History', 'icon': '📜', 'color': 0xFFFFA726},
+    {'name': 'Technology', 'icon': '💻', 'color': 0xFF26C6DA},
+    {'name': 'Art', 'icon': '🎨', 'color': 0xFF9C27B0},
+    {'name': 'Biography', 'icon': '👤', 'color': 0xFFEF5350},
+    {'name': 'Business', 'icon': '💼', 'color': 0xFF5C6BC0},
+    {'name': 'Psychology', 'icon': '🧠', 'color': 0xFFAB47BC},
+    {'name': 'Philosophy', 'icon': '🤔', 'color': 0xFF78909C},
+    {'name': 'Romance', 'icon': '💕', 'color': 0xFFEC407A},
+    {'name': 'Mystery', 'icon': '🔍', 'color': 0xFF7E57C2},
+    {'name': 'Fantasy', 'icon': '🐉', 'color': 0xFF42A5F5},
+    {'name': 'Self-Help', 'icon': '✨', 'color': 0xFFFFCA28},
+    {'name': 'Travel', 'icon': '✈️', 'color': 0xFF26A69A},
+    {'name': 'Cooking', 'icon': '🍳', 'color': 0xFFFF7043},
+    {'name': 'Sports', 'icon': '⚽', 'color': 0xFF66BB6A},
   ];
 
   @override
@@ -58,7 +58,6 @@ class CategoriesPage extends StatelessWidget {
                   name: category['name'] as String,
                   icon: category['icon'] as String,
                   color: Color(category['color'] as int),
-                  count: category['count'] as String,
                   onTap: () => _navigateToCategoryBooks(context, category),
                 );
               }, childCount: _categories.length),
