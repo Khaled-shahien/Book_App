@@ -154,6 +154,7 @@ class BookCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
+              color: Color(0xFF2D3142),
               height: 1.2,
             ),
           ),
@@ -230,6 +231,7 @@ class CompactBookCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
+                    color: Color(0xFF2D3142),
                     height: 1.2,
                   ),
                 ),
