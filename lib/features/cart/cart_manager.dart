@@ -1,4 +1,5 @@
 import 'package:book_app/core/models/book_model.dart';
+import 'package:book_app/core/storage/book_shelf.dart';
 import 'package:flutter/foundation.dart';
 
 /// Placeholder price for non-free books, in integer minor units (cents).
@@ -17,52 +18,32 @@ String formatCents(int cents) {
   return '\$$dollars.$rest';
 }
 
-/// In-memory cart shared across the app.
+/// Cart shared across the app and kept on the device for each account.
 ///
-/// Kept as a static facade for backwards compatibility with existing call
-/// sites; backed by a [ChangeNotifier] so widgets can listen safely.
+/// A static facade over a [BookShelf], so call sites stay short and widgets
+/// can listen for changes.
 class CartManager {
   CartManager._();
 
-  static final _CartNotifier _notifier = _CartNotifier();
+  static final BookShelf shelf = BookShelf('cart');
 
-  static Listenable get listenable => _notifier;
+  static Listenable get listenable => shelf;
 
-  static List<BookModel> get cartItems => List.unmodifiable(_notifier.items);
+  static List<BookModel> get cartItems => shelf.items;
 
-  static void addListener(VoidCallback listener) =>
-      _notifier.addListener(listener);
+  static void addListener(VoidCallback listener) => shelf.addListener(listener);
 
   static void removeListener(VoidCallback listener) =>
-      _notifier.removeListener(listener);
+      shelf.removeListener(listener);
 
-  static void addToCart(BookModel book) {
-    if (isInCart(book)) return;
-    _notifier.items.add(book);
-    _notifier.notify();
-  }
+  static void addToCart(BookModel book) => shelf.add(book);
 
-  static void removeFromCart(BookModel book) {
-    final before = _notifier.items.length;
-    _notifier.items.removeWhere((item) => item.id == book.id);
-    if (_notifier.items.length != before) _notifier.notify();
-  }
+  static void removeFromCart(BookModel book) => shelf.remove(book);
 
-  static void clearCart() {
-    if (_notifier.items.isEmpty) return;
-    _notifier.items.clear();
-    _notifier.notify();
-  }
+  static void clearCart() => shelf.clear();
 
-  static bool isInCart(BookModel book) =>
-      _notifier.items.any((item) => item.id == book.id);
+  static bool isInCart(BookModel book) => shelf.contains(book);
 
   static int get totalCents =>
-      _notifier.items.fold<int>(0, (sum, book) => sum + priceCentsFor(book));
-}
-
-class _CartNotifier extends ChangeNotifier {
-  final List<BookModel> items = [];
-
-  void notify() => notifyListeners();
+      shelf.items.fold<int>(0, (sum, book) => sum + priceCentsFor(book));
 }

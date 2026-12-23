@@ -140,7 +140,7 @@ class _CartPageState extends State<CartPage>
                     const SizedBox(height: 20),
                     _buildSummary(cartItems),
                     const SizedBox(height: 20),
-                    _buildCheckoutButton(),
+                    _buildDemoNotice(),
                     const SizedBox(height: 100), // Extra space for bottom nav
                   ],
                 ),
@@ -381,43 +381,21 @@ class _CartPageState extends State<CartPage>
     );
   }
 
-  Widget _buildCheckoutButton() {
+  Widget _buildDemoNotice() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: ElevatedButton(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Checkout feature coming soon!'),
-              backgroundColor: Colors.green.shade400,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
+      child: Row(
+        children: [
+          Icon(Icons.info_outline, color: Colors.grey[700]),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Demo prices. This app does not sell books, so there is no '
+              'checkout.',
+              style: TextStyle(color: Colors.grey[800], height: 1.4),
             ),
-          );
-        },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF6C63FF),
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 18),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
           ),
-          elevation: 8,
-          shadowColor: const Color(0xFF6C63FF).withValues(alpha: 0.5),
-        ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.shopping_bag, size: 24),
-            SizedBox(width: 12),
-            Text(
-              'Proceed to Checkout',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }

@@ -60,6 +60,39 @@ class BookModel {
     );
   }
 
+  /// Page on Google Books with the preview, or null without a valid id.
+  Uri? get googleBooksUrl =>
+      id.isEmpty ? null : Uri.https('books.google.com', '/books', {'id': id});
+
+  /// Flat format for the device; [fromJson] reads the Google Books format.
+  Map<String, dynamic> toStorage() => {
+    'id': id,
+    'title': title,
+    'authors': authors,
+    'thumbnail': thumbnail,
+    'description': description,
+    'publishedDate': publishedDate,
+    'category': category,
+    'rating': rating,
+    'ratingsCount': ratingsCount,
+    'pageCount': pageCount,
+    'isFree': isFree,
+  };
+
+  factory BookModel.fromStorage(Map<String, dynamic> json) => BookModel(
+    id: _readString(json['id']),
+    title: _readString(json['title'], fallback: 'No Title'),
+    authors: _readString(json['authors'], fallback: 'Unknown Author'),
+    thumbnail: _readString(json['thumbnail']),
+    description: _readString(json['description'], fallback: 'No Description'),
+    publishedDate: _readString(json['publishedDate'], fallback: 'Unknown'),
+    category: _readString(json['category'], fallback: 'General'),
+    rating: _readDouble(json['rating']),
+    ratingsCount: _readInt(json['ratingsCount']),
+    pageCount: _readInt(json['pageCount']),
+    isFree: json['isFree'] == true,
+  );
+
   /// Google Books returns `http://` image links; cleartext is disabled.
   static String _secureUrl(String url) =>
       url.startsWith('http://') ? 'https://${url.substring(7)}' : url;

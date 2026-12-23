@@ -2,6 +2,10 @@ import 'package:book_app/core/auth/auth_error_mapper.dart';
 import 'package:book_app/core/auth/session_service.dart';
 import 'package:book_app/core/controllers/nav_controller.dart';
 import 'package:book_app/core/utils/app_logger.dart';
+import 'package:book_app/features/account/edit_name_dialog.dart';
+import 'package:book_app/features/cart/cart_manager.dart';
+import 'package:book_app/features/saved/saved_books.dart';
+import 'package:book_app/features/saved/saved_books_page.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -86,11 +90,6 @@ class _AccountPageState extends State<AccountPage> {
     final first = parts.first.characters.first;
     final second = parts.length > 1 ? parts[1].characters.first : '';
     return '$first$second'.toUpperCase();
-  }
-
-  String _stat(String key) {
-    final value = userData?[key];
-    return value is num ? value.toInt().toString() : '0';
   }
 
   @override
@@ -209,7 +208,13 @@ class _AccountPageState extends State<AccountPage> {
                   const SizedBox(height: 20),
 
                   // الإحصائيات
-                  _buildStatsSection(),
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      savedBooks,
+                      CartManager.listenable,
+                    ]),
+                    builder: (context, _) => _buildStatsSection(),
+                  ),
 
                   const SizedBox(height: 20),
 
@@ -307,57 +312,47 @@ class _AccountPageState extends State<AccountPage> {
         children: [
           _buildSettingsTile(
             context,
-            icon: Icons.edit_outlined,
-            title: 'Edit Profile',
-            subtitle: 'Update your information',
-            color: Colors.blue,
-            onTap: () {
-              _comingSoon();
-            },
+            icon: Icons.favorite_outline,
+            title: 'Saved Books',
+            subtitle: 'Books you marked with the heart',
+            color: Colors.red,
+            onTap: () => Get.to<void>(() => const SavedBooksPage()),
           ),
           const Divider(height: 1),
           _buildSettingsTile(
             context,
-            icon: Icons.notifications_outlined,
-            title: 'Notifications',
-            subtitle: 'Manage notifications',
-            color: Colors.orange,
-            onTap: () {
-              _comingSoon();
-            },
+            icon: Icons.edit_outlined,
+            title: 'Edit Name',
+            subtitle: 'Change the name on your profile',
+            color: Colors.blue,
+            onTap: _editName,
           ),
           const Divider(height: 1),
           _buildSettingsTile(
             context,
             icon: Icons.security_outlined,
-            title: 'Security',
-            subtitle: 'Password and privacy',
+            title: 'Reset Password',
+            subtitle: 'Get a reset link by email',
             color: Colors.green,
-            onTap: () {
-              _comingSoon();
-            },
+            onTap: _resetPassword,
           ),
           const Divider(height: 1),
           _buildSettingsTile(
             context,
-            icon: Icons.language_outlined,
-            title: 'Language',
-            subtitle: 'English',
-            color: Colors.purple,
-            onTap: () {
-              _comingSoon();
-            },
-          ),
-          const Divider(height: 1),
-          _buildSettingsTile(
-            context,
-            icon: Icons.help_outline,
-            title: 'Help & Support',
-            subtitle: 'Get help',
+            icon: Icons.info_outline,
+            title: 'About',
+            subtitle: 'Data source and licenses',
             color: Colors.teal,
-            onTap: () {
-              _comingSoon();
-            },
+            onTap: () => showAboutDialog(
+              context: context,
+              applicationName: 'Book App',
+              children: const [
+                Text(
+                  'A portfolio project. Book information comes from the '
+                  'Google Books API.',
+                ),
+              ],
+            ),
           ),
           const Divider(height: 1),
           _buildSettingsTile(
@@ -373,15 +368,51 @@ class _AccountPageState extends State<AccountPage> {
     );
   }
 
-  void _comingSoon() {
+  void _showMessage(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          content: Text('Coming soon'),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
+  }
+
+  Future<void> _editName() async {
+    final user = currentUser;
+    if (user == null) return;
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => EditNameDialog(initialName: _getDisplayName()),
+    );
+    if (name == null || name == _getDisplayName()) return;
+    try {
+      // The security rules let the owner change only `name` and `phone`.
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .update({'name': name})
+          .timeout(const Duration(seconds: 15));
+      if (!mounted) return;
+      setState(() => userData = {...?userData, 'name': name});
+      _showMessage('Name updated.');
+    } catch (e, st) {
+      AppLogger.reportError(e, st, reason: 'update name failed');
+      _showMessage('Could not update your name. Please try again.');
+    }
+  }
+
+  Future<void> _resetPassword() async {
+    final email = currentUser?.email;
+    if (email == null) return;
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      _showMessage('A reset link was sent to $email.');
+    } on FirebaseAuthException catch (e) {
+      _showMessage(AuthErrorMapper.message(e.code));
+    } catch (e, st) {
+      AppLogger.reportError(e, st, reason: 'password reset failed');
+      _showMessage(AuthErrorMapper.message('unknown'));
+    }
   }
 
   Future<void> _confirmDeleteAccount() async {
@@ -483,24 +514,17 @@ class _AccountPageState extends State<AccountPage> {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           _buildStatItem(
-            icon: Icons.shopping_bag_outlined,
-            value: _stat('ordersCount'),
-            label: 'Orders',
-            color: Colors.blue,
-          ),
-          Container(height: 60, width: 1, color: Colors.grey[300]),
-          _buildStatItem(
             icon: Icons.favorite_outline,
-            value: _stat('favoritesCount'),
-            label: 'Favorites',
+            value: '${savedBooks.items.length}',
+            label: 'Saved books',
             color: Colors.red,
           ),
           Container(height: 60, width: 1, color: Colors.grey[300]),
           _buildStatItem(
-            icon: Icons.star_outline,
-            value: _stat('reviewsCount'),
-            label: 'Reviews',
-            color: Colors.amber,
+            icon: Icons.shopping_bag_outlined,
+            value: '${CartManager.cartItems.length}',
+            label: 'In cart',
+            color: Colors.blue,
           ),
         ],
       ),

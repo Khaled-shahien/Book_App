@@ -1,5 +1,6 @@
 import 'package:book_app/core/routes/app_routes.dart';
 import 'package:book_app/features/cart/cart_manager.dart';
+import 'package:book_app/features/saved/saved_books.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
@@ -10,8 +11,10 @@ abstract final class SessionService {
     // Leave the signed-in screens first so nothing rebuilds with a null user.
     // This also removes Home/Account routes and their controllers.
     await Get.offAllNamed<void>(Routes.login);
-    // The cart is per-user; never leak it to the next account.
-    CartManager.clearCart();
+    // The cart and saved books are per-user; never show them to the next
+    // account. The device keeps them for this user's next login.
+    CartManager.shelf.close();
+    savedBooks.close();
     await (auth ?? FirebaseAuth.instance).signOut();
   }
 }
@@ -49,7 +52,9 @@ abstract final class AccountDeletionService {
         .doc(user.uid)
         .delete();
     await user.delete();
+    // clear() also erases the copies stored on the device.
     CartManager.clearCart();
+    savedBooks.clear();
     await Get.offAllNamed<void>(Routes.welcome);
   }
 }
