@@ -1,106 +1,76 @@
 # Book App
 
-Book App is a Flutter book-discovery application built around the Google Books
-API. It supports category browsing, book search, account flows, book details,
-saved books, and a cart that is kept on the device for each account.
+[![Flutter CI](https://github.com/Khaled-shahien/Book_App/actions/workflows/flutter-ci.yml/badge.svg?branch=main)](https://github.com/Khaled-shahien/Book_App/actions/workflows/flutter-ci.yml)
 
-> Portfolio project. Checkout is a prototype and the application is not
-> published to a public app store.
+A reading companion built with Flutter. It finds books in the free catalog of
+[Open Library](https://openlibrary.org), keeps the shelves you plan, read and
+finished, and remembers the page you stopped at. It works without an account and
+without a connection; with an account, your books follow you to the next phone.
+
+> Portfolio project. It is not published in an app store.
 
 ## Screenshots
 
-Captured from the running app on Android. Home and the screens after it come from
-the demo entry point (`tool/demo_main.dart`), which opens without an account and
-shows sample classics when the Google Books API refuses a request.
+From the release build on Android, with real books of the catalog.
 
-| Welcome | Register | Login | Home |
+| Discover | Book | My books | Find a book |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/01-welcome.png" width="200" alt="Book App welcome"> | <img src="docs/screenshots/02-register.png" width="200" alt="Book App register"> | <img src="docs/screenshots/03-login.png" width="200" alt="Book App login"> | <img src="docs/screenshots/04-home.png" width="200" alt="Book App home"> |
+| <img src="docs/screenshots/01-discover.png" width="200" alt="Discover, with the book being read and rows of books"> | <img src="docs/screenshots/02-book.png" width="200" alt="A book with its shelf, page and note"> | <img src="docs/screenshots/03-my-books.png" width="200" alt="My books, with the goal for the year"> | <img src="docs/screenshots/04-search.png" width="200" alt="Search results with filters"> |
 
-| Categories | Book details | Cart | Profile |
+| Subjects | Finished books | Dark | First start |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/05-categories.png" width="200" alt="Book App categories"> | <img src="docs/screenshots/06-book-details.png" width="200" alt="Book App book details"> | <img src="docs/screenshots/07-cart.png" width="200" alt="Book App cart"> | <img src="docs/screenshots/08-profile.png" width="200" alt="Book App profile"> |
+| <img src="docs/screenshots/05-subjects.png" width="200" alt="Subjects, bound in cloth"> | <img src="docs/screenshots/06-finished.png" width="200" alt="Finished books with ratings"> | <img src="docs/screenshots/07-dark.png" width="200" alt="A book in the dark theme"> | <img src="docs/screenshots/08-welcome.png" width="200" alt="The first page"> |
 
-| Saved books |
-|:---:|
-| <img src="docs/screenshots/09-saved.png" width="200" alt="Book App saved books"> |
+## What it does
 
-## Features
+- **Discover:** what readers look up today, new books, books that are free to
+  read, and two subjects to wander through. The rows are kept on the phone and
+  show at once on the next start.
+- **Find:** search by title, author or ISBN, or browse 16 subjects. Order the
+  results, keep only what is free to read, or choose a language.
+- **My books:** shelves for reading, planned and finished books, and a list of
+  books to buy.
+- **Reading:** the page you are on, a rating, a private note, the day you
+  finished, and a goal for the year.
+- **Account, if you want one:** your library is copied to it and merged across
+  phones. Signing in takes the books you collected as a guest along.
+- Light and dark, large text up to 200%, screen readers, phones and tablets.
 
-- Welcome, registration, and login screens
-- Google Books discovery and category browsing
-- Search and reusable book cards
-- Book details with resilient thumbnail and metadata handling
-- Saved books: the heart on a book keeps it in its own list, separate from the cart
-- Google Books preview opened from the details page
-- Cart with add, remove, clear, and undo. Cart and saved books are kept on the
-  device per account and are restored after a restart
-- Account screen: edit name, password reset email, sign out, and account deletion
-- Loading, empty, and error states with retry on the book lists
+## How it is built
 
-## Tech stack
-
-- **Framework:** Flutter and Dart (CI pins Flutter 3.47.9)
-- **State and navigation:** GetX controllers, bindings, and routes
-- **Networking:** Dio with timeout and connection error handling
-- **Content:** Google Books API
-- **On-device storage:** `shared_preferences`
-- **External links:** `url_launcher`
-- **Accounts:** Firebase Authentication and Cloud Firestore
-- **UI:** Material components, Google Fonts, reusable book widgets
-
-## Architecture
-
-The project follows a practical feature-first organization. It separates views,
-controllers, routes, Firebase setup, API access, models, and shared widgets, but
-does not claim a full Clean Architecture implementation.
+- Flutter and Dart (CI pins Flutter 3.47.9), GetX for state and routing
+- Open Library over HTTPS with Dio: retries, cancellation, typed failures
+- `shared_preferences` for the library on the phone
+- Firebase Authentication and Cloud Firestore for accounts, both optional
 
 ```text
 lib/
+├── app.dart            what the whole app shares, themes and routes
+├── main.dart           the start with Firebase
 ├── core/
-│   ├── api/            Google Books client (Dio)
-│   ├── auth/           sign-out, account deletion, error messages
-│   ├── config/         values passed with --dart-define
-│   ├── controllers/
-│   ├── error/          typed failures
-│   ├── firebase/
-│   ├── models/
-│   ├── routes/
-│   ├── storage/        per-account book lists on the device
-│   ├── theme/
-│   ├── utils/
-│   └── widgets/
-├── features/
-│   ├── account/
-│   ├── cart/
-│   ├── category/
-│   ├── details/
-│   ├── home/
-│   ├── login/
-│   ├── register/
-│   ├── saved/
-│   ├── splash/
-│   └── welcome/
-└── main.dart
-tool/demo_main.dart     run the signed-in screens without Firebase
+│   ├── account/        accounts and the session
+│   ├── catalog/        the book catalog and its cache
+│   ├── library/        the reader's books: model, storage, copy in the account
+│   ├── models/         a book
+│   ├── navigation/     tabs and routes
+│   ├── settings/  theme/  widgets/  error/  utils/
+└── features/
+    └── account/  book/  browse/  discover/  library/  welcome/
+firestore.rules         who may read and write what
+firestore-tests/        tests of these rules
+tool/demo_main.dart     the app with accounts in memory
 ```
 
-### Data flow
+Every change to a book goes through `LibraryController`. It writes the phone
+first and the account second, so nothing waits for the network. Between phones
+the newer change of a book wins, and a removed book leaves a mark so that the
+others learn about it. The reasons behind the larger choices are in
+[docs/DECISIONS.md](docs/DECISIONS.md).
 
-1. `BookController` asks `BookServices` for books. The service calls the Google
-   Books API and turns failures into a typed `Failure`.
-2. Views listen to the controller and show loading, content, empty, or error.
-3. The cart and saved books are two `BookShelf` lists. Each is opened with the
-   signed-in user's id, writes every change to the device, and is closed on
-   sign-out so the next account never sees them.
+## Run it
 
-## Getting started
-
-### Requirements
-
-- Flutter matching the SDK constraint in `pubspec.yaml`
-- A Firebase project for the account features
-- Network access to the public Google Books API
+You need Flutter 3.47 or newer. Nothing else: without a Firebase project the app
+runs without accounts.
 
 ```bash
 git clone https://github.com/Khaled-shahien/Book_App.git
@@ -109,92 +79,65 @@ flutter pub get
 flutter run
 ```
 
-To look around without a Firebase project, run the demo entry point. It opens
-the signed-in screens with real Google Books data; sign-in, registration, and
-profile changes do not work in it:
+To try the accounts without Firebase, start the demo. They live in memory; the
+sample account is in the file:
 
 ```bash
 flutter run -t tool/demo_main.dart
 ```
 
-### Environments (dev / staging / prod)
-
-Config is injected at compile time with `--dart-define-from-file`. Copy a
-template once (the copies are git-ignored):
+To try the real account code without touching a project, start the emulators
+of Firebase (they need Java 21) and an Android emulator:
 
 ```bash
-cp env/dev.example.json env/dev.json
-flutter run --dart-define-from-file=env/dev.json
+firebase emulators:start --config firebase.emulator.json --project demo-book
+flutter run --dart-define=USE_FIREBASE_EMULATOR=true
 ```
 
-Without a key, Google Books often answers with "429 Too Many Requests"; the app
-then shows its error state with a retry button. Setting your own `BOOKS_API_KEY`
-avoids most of these.
+For real accounts, create the configuration of your own Firebase project with
+`flutterfire configure`. The files are ignored by git and must stay out of it.
+Then deploy the rules, as described in [docs/RELEASING.md](docs/RELEASING.md).
 
-Keys: `APP_ENV`, `BOOKS_API_BASE_URL`, `BOOKS_API_KEY` (optional). See
-`lib/core/config/app_config.dart`.
-
-### Firebase
-
-Firebase configuration files are intentionally ignored and must not be
-committed. The Android app builds without them, but account features then show
-an error. Generate them locally with the FlutterFire CLI:
+## Tests
 
 ```bash
-dart pub global activate flutterfire_cli
-flutterfire configure
+dart format --output=none --set-exit-if-changed lib test tool
+flutter analyze
+flutter test
 ```
 
-Security rules live in `firestore.rules`; deploy with
-`firebase deploy --only firestore:rules`. Firebase client configuration should
-be restricted to the intended applications and APIs. Never commit
-service-account keys, signing credentials, or other server secrets.
+They cover the catalog, storage with the format of the first version, merging
+between phones, and the flows a reader goes through. Every page is also opened
+on a small phone with 200% text, on a tablet and sideways, and checked for
+contrast, labels and the size of its buttons in both themes.
 
-## Testing
+The rules of Firestore are tested on a local emulator (Node 20 and Java 21):
 
 ```bash
-dart format --output=none --set-exit-if-changed lib test
-flutter analyze --fatal-infos --fatal-warnings
-flutter test --coverage
+cd firestore-tests
+npm ci
+npm run test:emulator
 ```
 
-Unit tests cover the API client (with a scripted HTTP adapter), models,
-validators, cart money math, on-device storage and `BookController`. Widget
-tests cover splash routing, Home loading/error/empty/success, saved books, and
-the form widgets.
+CI runs all of this for every pull request, and builds the Android App Bundle
+and an unsigned iOS release.
 
-The `Flutter CI` workflow runs the same three commands on every pull request,
-then builds an unsigned iOS release and, when the `GOOGLE_SERVICES_JSON_B64`
-secret is set, an Android App Bundle.
+## Good to know
 
-## Releasing
+- Open Library is written by volunteers. Some books have no cover, no
+  description or a wrong number of pages; the page number can be corrected.
+- It is a shared, free service, and at times slow.
+- Passwords are changed through a link by email; there is no other sign-in than
+  email and password.
 
-```bash
-# Android: requires android/key.properties (see android/key.properties.example)
-flutter build appbundle --release --obfuscate --split-debug-info=build/symbols \
-  --dart-define-from-file=env/prod.json
+## Credits
 
-# iOS
-flutter build ipa --release --obfuscate --split-debug-info=build/symbols \
-  --dart-define-from-file=env/prod.json
-```
-
-Keep `build/symbols` to symbolicate crash reports. The remaining manual release
-steps are in [docs/HUMAN_ACTIONS.md](docs/HUMAN_ACTIONS.md); the audit and
-decisions are in [docs/](docs/).
-
-## Project status
-
-- Cart and saved books stay on one device; they are not synced to the account
-- There is no checkout: prices are a flat demo value and no payment is processed
-- Firebase emulator and end-to-end tests are not configured
-- Localization/RTL and dark mode are not yet supported (see
-  [docs/PROGRESS.md](docs/PROGRESS.md))
+Book data and covers: [Open Library](https://openlibrary.org), a project of the
+Internet Archive. Fonts: [Inter](assets/fonts/OFL-Inter.txt) and
+[Literata](assets/fonts/OFL-Literata.txt), SIL Open Font License.
 
 ## License
 
 Released under the [MIT License](LICENSE).
-
-## Maintainer
 
 Built and maintained by [Khaled Shahien](https://github.com/Khaled-shahien).

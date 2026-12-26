@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 ///
 /// Logs only in debug and profile builds, so tokens, queries and PII never
 /// reach release logs. [reportError] is the single place to plug in a crash
-/// reporter (e.g. Firebase Crashlytics) — see docs/HUMAN_ACTIONS.md.
+/// reporter (e.g. Firebase Crashlytics) (see docs/RELEASING.md).
 abstract final class AppLogger {
   /// Optional hook for a crash reporter; set once in `main()`.
   static void Function(Object error, StackTrace? stack, {bool fatal})?

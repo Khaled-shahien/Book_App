@@ -1,150 +1,148 @@
+/// How much of a book can be read online on the site it comes from.
+enum BookAccess { unknown, none, borrow, free }
+
+/// The service a book was found in. Books saved by version 1.0.0 came from
+/// Google Books; new ones come from Open Library.
+enum BookSource { googleBooks, openLibrary }
+
 class BookModel {
+  const BookModel({
+    required this.id,
+    required this.title,
+    this.authors = const [],
+    this.coverUrl = '',
+    this.description = '',
+    this.year,
+    this.subjects = const [],
+    this.rating = 0,
+    this.ratingsCount = 0,
+    this.pageCount = 0,
+    this.access = BookAccess.unknown,
+    this.source = BookSource.openLibrary,
+  });
+
+  static const untitled = 'Untitled';
+
   final String id;
   final String title;
-  final String authors;
-  final String thumbnail;
+  final List<String> authors;
+  final String coverUrl;
   final String description;
-  final String publishedDate;
-  final String category;
+  final int? year;
+  final List<String> subjects;
   final double rating;
   final int ratingsCount;
   final int pageCount;
-  final bool isFree;
+  final BookAccess access;
+  final BookSource source;
 
-  BookModel({
-    required this.id,
-    required this.title,
-    required this.authors,
-    required this.thumbnail,
-    required this.description,
-    required this.publishedDate,
-    required this.category,
-    required this.rating,
-    required this.ratingsCount,
-    required this.pageCount,
-    required this.isFree,
-  });
+  String get authorLine => authors.join(', ');
 
-  factory BookModel.fromJson(Map<String, dynamic> json) {
-    final volumeInfo = _readMap(json['volumeInfo']);
-    final saleInfo = _readMap(json['saleInfo']);
-    final accessInfo = _readMap(json['accessInfo']);
-    final imageLinks = _readMap(volumeInfo['imageLinks']);
+  /// The page of this book on the site it comes from.
+  Uri get webUrl => switch (source) {
+    BookSource.openLibrary => Uri.https('openlibrary.org', '/works/$id'),
+    BookSource.googleBooks => Uri.https('books.google.com', '/books', {
+      'id': id,
+    }),
+  };
 
-    final saleability = _readString(saleInfo['saleability']);
-    final accessViewStatus = _readString(accessInfo['accessViewStatus']);
-    final isEbook = saleInfo['isEbook'] == true;
-    final isFree =
-        saleability == 'FREE' ||
-        accessViewStatus == 'FULL_PUBLIC_DOMAIN' ||
-        isEbook && !saleInfo.containsKey('listPrice');
+  String get sourceName => switch (source) {
+    BookSource.openLibrary => 'Open Library',
+    BookSource.googleBooks => 'Google Books',
+  };
 
+  /// A copy with what the book's own page, or the reader's copy, knows better.
+  BookModel copyWith({String? description, int? pageCount}) => BookModel(
+    id: id,
+    title: title,
+    authors: authors,
+    coverUrl: coverUrl,
+    description: description ?? this.description,
+    year: year,
+    subjects: subjects,
+    rating: rating,
+    ratingsCount: ratingsCount,
+    pageCount: pageCount ?? this.pageCount,
+    access: access,
+    source: source,
+  );
+
+  /// Flat format for the device and the account. The values stay inside the
+  /// limits of `firestore.rules`, because one refused book would hold up all
+  /// others that are saved with it.
+  Map<String, dynamic> toStorage() => {
+    'id': id,
+    'title': _cut(title, 500),
+    'authors': [for (final author in authors.take(10)) _cut(author, 200)],
+    'coverUrl': coverUrl.length > 1000 ? '' : coverUrl,
+    'description': _cut(description, 4000),
+    'year': ?(year != null && year! > 0 && year! <= 9999 ? year : null),
+    'subjects': [for (final subject in subjects.take(10)) _cut(subject, 100)],
+    'rating': rating.clamp(0, 5),
+    'ratingsCount': ratingsCount.clamp(0, 1000000000),
+    'pageCount': pageCount.clamp(0, 100000),
+    'access': access.name,
+    'source': source.name,
+  };
+
+  static String _cut(String text, int most) =>
+      text.length <= most ? text : '${text.substring(0, most - 1)}…';
+
+  /// Reads [toStorage], and the format of version 1.0.0, which had no
+  /// `source` and stored placeholder texts for what was missing.
+  factory BookModel.fromStorage(Map<String, dynamic> json) {
+    final isOld = json['source'] is! String;
     return BookModel(
-      id: _readString(json['id']),
-      title: _readString(volumeInfo['title'], fallback: 'No Title'),
-      authors: _readAuthors(volumeInfo['authors']),
-      thumbnail: _secureUrl(_readString(imageLinks['thumbnail'])),
-      description: _readString(
-        volumeInfo['description'],
-        fallback: 'No Description',
-      ),
-      publishedDate: _readString(
-        volumeInfo['publishedDate'],
-        fallback: 'Unknown',
-      ),
-      category: _readFirstString(volumeInfo['categories'], fallback: 'General'),
-      rating: _readDouble(volumeInfo['averageRating']),
-      ratingsCount: _readInt(volumeInfo['ratingsCount']),
-      pageCount: _readInt(volumeInfo['pageCount']),
-      isFree: isFree,
+      id: _string(json['id']),
+      title: _string(json['title'], not: 'No Title', fallback: untitled),
+      authors: isOld
+          ? _string(
+              json['authors'],
+              not: 'Unknown Author',
+            ).split(', ').where((name) => name.isNotEmpty).toList()
+          : _strings(json['authors']),
+      coverUrl: _string(json[isOld ? 'thumbnail' : 'coverUrl']),
+      description: _string(json['description'], not: 'No Description'),
+      year: isOld ? _yearOf(json['publishedDate']) : _int(json['year']),
+      subjects: isOld
+          ? [
+              if (_string(json['category'], not: 'General') case final category
+                  when category.isNotEmpty)
+                category,
+            ]
+          : _strings(json['subjects']),
+      rating: _double(json['rating']),
+      ratingsCount: _int(json['ratingsCount']) ?? 0,
+      pageCount: _int(json['pageCount']) ?? 0,
+      access:
+          BookAccess.values.asNameMap()[json['access']] ?? BookAccess.unknown,
+      source: isOld
+          ? BookSource.googleBooks
+          : BookSource.values.asNameMap()[json['source']] ??
+                BookSource.openLibrary,
     );
   }
 
-  /// Page on Google Books with the preview, or null without a valid id.
-  Uri? get googleBooksUrl =>
-      id.isEmpty ? null : Uri.https('books.google.com', '/books', {'id': id});
+  static String _string(Object? value, {String? not, String fallback = ''}) =>
+      value is String && value.trim().isNotEmpty && value != not
+      ? value.trim()
+      : fallback;
 
-  /// Flat format for the device; [fromJson] reads the Google Books format.
-  Map<String, dynamic> toStorage() => {
-    'id': id,
-    'title': title,
-    'authors': authors,
-    'thumbnail': thumbnail,
-    'description': description,
-    'publishedDate': publishedDate,
-    'category': category,
-    'rating': rating,
-    'ratingsCount': ratingsCount,
-    'pageCount': pageCount,
-    'isFree': isFree,
-  };
+  static List<String> _strings(Object? value) => value is List
+      ? value
+            .whereType<String>()
+            .map((text) => text.trim())
+            .where((text) => text.isNotEmpty)
+            .toList()
+      : const [];
 
-  factory BookModel.fromStorage(Map<String, dynamic> json) => BookModel(
-    id: _readString(json['id']),
-    title: _readString(json['title'], fallback: 'No Title'),
-    authors: _readString(json['authors'], fallback: 'Unknown Author'),
-    thumbnail: _readString(json['thumbnail']),
-    description: _readString(json['description'], fallback: 'No Description'),
-    publishedDate: _readString(json['publishedDate'], fallback: 'Unknown'),
-    category: _readString(json['category'], fallback: 'General'),
-    rating: _readDouble(json['rating']),
-    ratingsCount: _readInt(json['ratingsCount']),
-    pageCount: _readInt(json['pageCount']),
-    isFree: json['isFree'] == true,
-  );
+  static int? _int(Object? value) =>
+      value is num && value.isFinite ? value.toInt() : null;
 
-  /// Google Books returns `http://` image links; cleartext is disabled.
-  static String _secureUrl(String url) =>
-      url.startsWith('http://') ? 'https://${url.substring(7)}' : url;
+  static double _double(Object? value) =>
+      value is num && value.isFinite ? value.toDouble() : 0;
 
-  static Map<String, dynamic> _readMap(Object? value) {
-    if (value is Map<String, dynamic>) {
-      return value;
-    }
-    return <String, dynamic>{};
-  }
-
-  static String _readString(Object? value, {String fallback = ''}) {
-    if (value is String && value.isNotEmpty) {
-      return value;
-    }
-    return fallback;
-  }
-
-  static String _readAuthors(Object? value) {
-    if (value is List<Object?>) {
-      final authors = value.whereType<String>().where((author) {
-        return author.trim().isNotEmpty;
-      }).toList();
-
-      if (authors.isNotEmpty) {
-        return authors.join(', ');
-      }
-    }
-    return 'Unknown Author';
-  }
-
-  static String _readFirstString(Object? value, {required String fallback}) {
-    if (value is List<Object?> && value.isNotEmpty) {
-      return _readString(value.first, fallback: fallback);
-    }
-    return fallback;
-  }
-
-  static double _readDouble(Object? value) {
-    if (value is num) {
-      return value.toDouble();
-    }
-    return 0.0;
-  }
-
-  static int _readInt(Object? value) {
-    if (value is int) {
-      return value;
-    }
-    if (value is num) {
-      return value.toInt();
-    }
-    return 0;
-  }
+  static int? _yearOf(Object? date) => date is String && date.length >= 4
+      ? int.tryParse(date.substring(0, 4))
+      : null;
 }

@@ -42,7 +42,6 @@ linter:
     - only_throw_errors
     - prefer_const_constructors_in_immutables
     - directives_ordering
-    - unnecessary_await_in_return
     - avoid_redundant_argument_values
 
     # Documentation
