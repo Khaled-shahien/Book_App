@@ -68,12 +68,15 @@ class _PageSheetState extends State<_PageSheet> {
 
   void _finish() {
     final messenger = ScaffoldMessenger.of(context);
-    Get.find<LibraryController>().setStatus(
-      widget.entry.book,
-      ReadingStatus.finished,
-    );
+    final library = Get.find<LibraryController>();
+    final undo = library.undoTo(widget.entry);
+    library.setStatus(widget.entry.book, ReadingStatus.finished);
     Navigator.pop(context);
-    messenger.say('"${widget.entry.book.title}" is finished.');
+    messenger.say(
+      '"${widget.entry.book.title}" is finished.',
+      action: 'Undo',
+      onAction: undo,
+    );
   }
 
   @override

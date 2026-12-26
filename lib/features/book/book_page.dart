@@ -41,7 +41,9 @@ class _BookPageViewState extends State<BookPageView> {
   Widget build(BuildContext context) {
     final book = widget.book;
     return Scaffold(
-      appBar: AppBar(actions: [_BuyButton(book: book)]),
+      appBar: AppBar(
+        actions: [Obx(() => _BuyButton(book: _controller.complete))],
+      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final sides = PageWidth.sides(constraints.maxWidth);
@@ -50,15 +52,12 @@ class _BookPageViewState extends State<BookPageView> {
             children: [
               Padding(
                 padding: sides,
-                child: _Head(book: book, isWide: constraints.maxWidth > 560),
-              ),
-              Padding(
-                padding: sides.copyWith(top: 24),
-                child: ShelfPanel(book: book),
-              ),
-              Padding(
-                padding: sides.copyWith(top: 12),
-                child: _WebButton(book: book),
+                child: Obx(
+                  () => _Head(
+                    book: _controller.complete,
+                    isWide: constraints.maxWidth > 560,
+                  ),
+                ),
               ),
               Padding(
                 padding: sides.copyWith(top: 28),
@@ -106,6 +105,8 @@ class _BookPageViewState extends State<BookPageView> {
   }
 }
 
+/// Cover, title and what the reader does with the book: one below the other
+/// on a phone, side by side where there is room.
 class _Head extends StatelessWidget {
   const _Head({required this.book, required this.isWide});
 
@@ -155,6 +156,16 @@ class _Head extends StatelessWidget {
           const SizedBox(height: 6),
           BookRating(book: book, withCount: true),
         ],
+        const SizedBox(height: 24),
+        SizedBox(
+          width: double.infinity,
+          child: ShelfPanel(book: book),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: _WebButton(book: book),
+        ),
       ],
     );
     return isWide
@@ -224,11 +235,15 @@ class _BuyButton extends StatelessWidget {
         color: context.colors.accent,
       ),
       onPressed: () {
+        final before = library.entryOf(book.id);
+        final undo = toBuy && before != null
+            ? library.undoTo(before)
+            : () => library.setToBuy(book, toBuy: false);
         library.setToBuy(book, toBuy: !toBuy);
         ScaffoldMessenger.of(context).say(
           toBuy ? 'Taken off the list to buy.' : 'On your list to buy.',
           action: 'Undo',
-          onAction: () => library.setToBuy(book, toBuy: toBuy),
+          onAction: undo,
         );
       },
     );

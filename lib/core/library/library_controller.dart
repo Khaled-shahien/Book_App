@@ -50,6 +50,10 @@ class LibraryController extends GetxController {
   final _goals = <int, int>{}.obs;
   final _syncState = SyncState.phoneOnly.obs;
 
+  /// See [StoredLibrary.unmet]. These wait for the first answer of the server
+  /// instead of being sent, or they would replace what is there.
+  final _unmet = <String>{};
+
   String _owner = guest;
   bool _isOpen = false;
   int _opening = 0;
@@ -117,6 +121,14 @@ class LibraryController extends GetxController {
     }
     _owner = owner;
     _isOpen = true;
+    _unmet
+      ..clear()
+      ..addAll(
+        {
+          ...own.unmet,
+          if (owner != guest) ...collected.entries.map((entry) => entry.id),
+        }.where(all.containsKey),
+      );
     _goals.assignAll({...collected.goals, ...own.goals});
     _entries.assignAll(all);
     if (collected.entries.isNotEmpty || collected.goals.isNotEmpty) {
@@ -134,6 +146,7 @@ class LibraryController extends GetxController {
       _stopSync();
       _entries.clear();
       _goals.clear();
+      _unmet.clear();
     }
     await _writing;
     await store.delete(owner);
@@ -141,7 +154,18 @@ class LibraryController extends GetxController {
 
   LibraryEntry _join(LibraryEntry a, LibraryEntry b) {
     final (newer, older) = a.updatedAt.isAfter(b.updatedAt) ? (a, b) : (b, a);
-    return newer.filledFrom(older).copyWith(updatedAt: now());
+    return newer
+        .joinedWith(older)
+        .copyWith(updatedAt: _timeAfter(newer.updatedAt));
+  }
+
+  /// Now, or just after [previous] when that came from a phone whose clock
+  /// runs ahead: a change must win over the one it was made on top of.
+  DateTime _timeAfter(DateTime? previous) {
+    final time = now();
+    return previous != null && !time.isAfter(previous)
+        ? previous.add(const Duration(milliseconds: 1))
+        : time;
   }
 
   // Changes made by the reader.
@@ -203,14 +227,10 @@ class LibraryController extends GetxController {
   void setRating(String bookId, int stars) =>
       _edit(bookId, (entry) => entry.copyWith(myRating: stars.clamp(0, 5)));
 
-  void setNote(String bookId, String note) => _edit(bookId, (entry) {
-    final text = note.trim();
-    return entry.copyWith(
-      note: text.length > LibraryEntry.longestNote
-          ? text.substring(0, LibraryEntry.longestNote)
-          : text,
-    );
-  });
+  void setNote(String bookId, String note) => _edit(
+    bookId,
+    (entry) => entry.copyWith(note: LibraryEntry.limitNote(note.trim())),
+  );
 
   void setFinishedAt(String bookId, DateTime day) =>
       _edit(bookId, (entry) => entry.copyWith(finishedAt: () => day));
@@ -229,8 +249,14 @@ class LibraryController extends GetxController {
   void remove(String bookId) =>
       _edit(bookId, (entry) => entry.copyWith(removed: true));
 
-  /// Brings back an entry as it was before a change.
-  void restore(LibraryEntry entry) => _change(entry.copyWith(removed: false));
+  /// Brings [entry] back as it is now, whatever changes until then. Does
+  /// nothing once the library belongs to someone else.
+  void Function() undoTo(LibraryEntry entry) {
+    final owner = _owner;
+    return () {
+      if (_owner == owner) _change(entry.copyWith(removed: false));
+    };
+  }
 
   /// Zero removes the goal.
   void setGoal(int year, int books) {
@@ -254,14 +280,8 @@ class LibraryController extends GetxController {
   }
 
   void _change(LibraryEntry changed) {
-    // A phone with a clock that runs behind must still win over the change
-    // it was made on top of.
-    final previous = _entries[changed.id]?.updatedAt;
-    final time = now();
     final entry = changed.copyWith(
-      updatedAt: previous != null && !time.isAfter(previous)
-          ? previous.add(const Duration(milliseconds: 1))
-          : time,
+      updatedAt: _timeAfter(_entries[changed.id]?.updatedAt),
     );
     if (entry.removed && _owner == guest) {
       _entries.remove(entry.id);
@@ -269,7 +289,7 @@ class LibraryController extends GetxController {
       _entries[entry.id] = entry;
     }
     unawaited(_write());
-    if (_changes != null) _send([entry]);
+    if (_changes != null && !_unmet.contains(entry.id)) _send([entry]);
   }
 
   Future<bool> _write() {
@@ -277,6 +297,7 @@ class LibraryController extends GetxController {
     final library = StoredLibrary(
       entries: _entries.values.toList(),
       goals: Map.of(_goals),
+      unmet: Set.of(_unmet),
     );
     final result = _writing.then((_) async {
       try {
@@ -295,29 +316,41 @@ class LibraryController extends GetxController {
   void _startSync() {
     final owner = _owner;
     var serverAnswered = false;
+    // The state of the server over which a book was last sent again. A server
+    // that keeps refusing a book is not asked without end.
+    final repaired = <String, (DateTime, DateTime?)>{};
     _syncState.value = SyncState.waiting;
     _changes = remote!
         .watch(owner)
         .listen(
           (books) {
+            final known = {for (final entry in books.entries) entry.id: entry};
+            if (books.isFromServer) _meet(known);
             _receive(books.entries);
             if (!books.isFromServer) {
               _syncState.value = SyncState.waiting;
               return;
             }
-            if (!serverAnswered) {
-              serverAnswered = true;
-              final known = {
-                for (final entry in books.entries) entry.id: entry,
-              };
-              _send([
-                for (final entry in _entries.values)
-                  if (known[entry.id] case final there
-                      when there == null ||
-                          there.updatedAt.isBefore(entry.updatedAt))
+            // Later the account may lack a book because it is being deleted
+            // on another phone. An older state can come at any time, from a
+            // phone that was offline.
+            final outdated = [
+              for (final entry in _entries.values)
+                if (known[entry.id] case final there
+                    when there == null
+                        ? !serverAnswered
+                        : there.updatedAt.isBefore(entry.updatedAt))
+                  if (repaired[entry.id] != (entry.updatedAt, there?.updatedAt))
                     entry,
-              ]);
+            ];
+            serverAnswered = true;
+            for (final entry in outdated) {
+              repaired[entry.id] = (
+                entry.updatedAt,
+                known[entry.id]?.updatedAt,
+              );
             }
+            _send(outdated);
             if (_syncState.value != SyncState.refused) {
               _syncState.value = SyncState.saved;
             }
@@ -338,11 +371,30 @@ class LibraryController extends GetxController {
         );
   }
 
+  /// Joins the books that were collected without the account with what the
+  /// server knows about them.
+  void _meet(Map<String, LibraryEntry> known) {
+    if (_unmet.isEmpty) return;
+    for (final id in _unmet) {
+      final (mine, there) = (_entries[id], known[id]);
+      if (mine == null || mine.removed) continue;
+      if (there == null || there.removed) {
+        // Newer than the removal, whatever the clocks say.
+        _entries[id] = mine.copyWith(updatedAt: _timeAfter(there?.updatedAt));
+      } else {
+        _entries[id] = _join(there, mine);
+      }
+    }
+    _unmet.clear();
+    unawaited(_write());
+  }
+
   void _receive(List<LibraryEntry> incoming) {
     final newer = {
       for (final entry in incoming)
         if (_entries[entry.id] case final mine
-            when mine == null || mine.updatedAt.isBefore(entry.updatedAt))
+            when !_unmet.contains(entry.id) &&
+                (mine == null || mine.updatedAt.isBefore(entry.updatedAt)))
           entry.id: entry,
     };
     if (newer.isEmpty) return;

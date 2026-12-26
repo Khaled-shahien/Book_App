@@ -62,12 +62,19 @@ class _Shelved extends StatelessWidget {
   LibraryController get _library => Get.find();
 
   void _remove(BuildContext context) {
-    final library = _library..remove(entry.id);
-    ScaffoldMessenger.of(context).say(
-      'Removed from your books.',
-      action: 'Undo',
-      onAction: () => library.restore(entry),
-    );
+    final undo = _library.undoTo(entry);
+    _library.remove(entry.id);
+    ScaffoldMessenger.of(context)
+        .say('Removed from your books.', action: 'Undo', onAction: undo);
+  }
+
+  /// Another shelf changes the page and the dates too, so it can be undone.
+  void _move(BuildContext context, ReadingStatus shelf) {
+    if (shelf == status) return;
+    final undo = _library.undoTo(entry);
+    _library.setStatus(entry.book, shelf);
+    ScaffoldMessenger.of(context)
+        .say('Moved to "${shelf.label}".', action: 'Undo', onAction: undo);
   }
 
   Future<void> _chooseDay(BuildContext context) async {
@@ -109,7 +116,7 @@ class _Shelved extends StatelessWidget {
                     showCheckmark: false,
                     label: Text(item.label),
                     selected: item == status,
-                    onSelected: (_) => _library.setStatus(entry.book, item),
+                    onSelected: (_) => _move(context, item),
                   ),
               ],
             ),

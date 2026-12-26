@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:book_app/core/library/library_controller.dart';
 import 'package:book_app/core/library/library_entry.dart';
 import 'package:book_app/core/library/library_store.dart';
@@ -87,6 +89,29 @@ void main() {
       expect(library.entryOf(emma.id)!.progress, 0.5);
     });
 
+    test('keeps a long note in any script whole', () async {
+      final library = await open(guest)
+        ..setStatus(emma, ReadingStatus.finished);
+      // A letter with its vowel sign counts as one for the reader.
+      final note = 'ب\u064E' * 2000;
+
+      library.setNote(emma.id, note);
+
+      expect((await stored(guest)).single.note, note);
+    });
+
+    test('with an impossible length can still be stored', () async {
+      final library = await open(guest);
+      library.setStatus(
+        book('Endless', pages: 9000000),
+        ReadingStatus.finished,
+      );
+
+      // The limit of firestore.rules.
+      final json = (await stored(guest)).single.toJson();
+      expect(json['page'], lessThanOrEqualTo(100000));
+    });
+
     test('that is only to be bought waits on the shelf once bought', () async {
       final library = await open(guest)
         ..setToBuy(emma, toBuy: true);
@@ -116,13 +141,26 @@ void main() {
       final entry = library.entryOf(emma.id)!;
       expect(entry.note, 'Clever.');
 
+      final undo = library.undoTo(entry);
       library.remove(emma.id);
       expect(library.entryOf(emma.id), isNull);
-      library.restore(entry);
+      undo();
 
       expect(library.entryOf(emma.id)!.note, 'Clever.');
       expect(library.entryOf(emma.id)!.status, ReadingStatus.finished);
     });
+  });
+
+  test('an undo does not reach into the library of someone else', () async {
+    final library = await open('sara')
+      ..setStatus(emma, ReadingStatus.reading);
+    final undo = library.undoTo(library.entryOf(emma.id)!);
+    library.remove(emma.id);
+
+    await library.open(guest);
+    undo();
+
+    expect(library.entries, isEmpty);
   });
 
   test('the goal counts books finished in the year', () async {
@@ -179,6 +217,91 @@ void main() {
       expect(entry.toBuy, isTrue);
       expect(entry.myRating, 5);
       expect(entry.note, 'Loved it');
+    });
+
+    test('on a new phone meets what the account knows about a book', () async {
+      remote.put(
+        'sara',
+        entryFor(
+          emma,
+          status: ReadingStatus.finished,
+          page: 300,
+          myRating: 5,
+          note: 'Loved it',
+          finishedAt: DateTime(2026, 3),
+          updatedAt: today.subtract(const Duration(days: 9)),
+        ),
+      );
+      final library = await open(guest)
+        ..setStatus(emma, ReadingStatus.wantToRead)
+        ..setNote(emma.id, 'Again?')
+        ..setStatus(dune, ReadingStatus.reading);
+
+      await library.open('sara');
+      await pumpEventQueue();
+
+      for (final entry in [
+        library.entryOf(emma.id)!,
+        remote.books['sara']![emma.id]!,
+      ]) {
+        expect(entry.status, ReadingStatus.finished);
+        expect(entry.myRating, 5);
+        expect(entry.finishedAt, DateTime(2026, 3));
+        expect(entry.note, 'Loved it\n\nAgain?');
+      }
+      expect(remote.books['sara']![dune.id], isNotNull);
+    });
+
+    test('without a connection meets the account later', () async {
+      remote
+        ..put('sara', entryFor(emma, myRating: 5, note: 'Loved it'))
+        ..isOffline = true;
+      clock = today.add(const Duration(days: 1));
+      final library = await open(guest)
+        ..setStatus(emma, ReadingStatus.reading);
+      await library.open('sara');
+      library.setPage(emma.id, 40);
+      await pumpEventQueue();
+
+      // The app is closed and opened again in between.
+      library.onClose();
+      final again = await open('sara');
+      remote.isOffline = false;
+      await pumpEventQueue();
+
+      for (final entry in [
+        again.entryOf(emma.id)!,
+        remote.books['sara']![emma.id]!,
+      ]) {
+        expect(entry.page, 40);
+        expect(entry.status, ReadingStatus.reading);
+        expect(entry.myRating, 5);
+        expect(entry.note, 'Loved it');
+      }
+    });
+
+    test('keeps the part of the guest when another clock runs ahead', () async {
+      await store.write(
+        'sara',
+        StoredLibrary(
+          entries: [
+            entryFor(
+              emma,
+              status: ReadingStatus.finished,
+              updatedAt: today.add(const Duration(days: 2)),
+            ),
+          ],
+        ),
+      );
+      remote.put('sara', (await store.read('sara')).entries.single);
+      final library = await open(guest)
+        ..setToBuy(emma, toBuy: true);
+
+      await library.open('sara');
+      await pumpEventQueue();
+
+      expect(library.entryOf(emma.id)!.toBuy, isTrue);
+      expect(remote.books['sara']![emma.id]!.toBuy, isTrue);
     });
 
     test('and out again shows each person only their own', () async {
@@ -272,6 +395,81 @@ void main() {
 
       expect(remote.books['sara']![emma.id]!.removed, isTrue);
       expect((await open('sara')).entries, isEmpty);
+    });
+
+    test('is repaired after an old change arrives late', () async {
+      final library = await open('sara')
+        ..setStatus(emma, ReadingStatus.reading)
+        ..setPage(emma.id, 200);
+      await pumpEventQueue();
+
+      // Another phone was offline and sends what it wrote before.
+      remote.put('sara', entryFor(emma, page: 10, updatedAt: earlier));
+      await pumpEventQueue();
+
+      expect(library.entryOf(emma.id)!.page, 200);
+      expect(remote.books['sara']![emma.id]!.page, 200);
+    });
+
+    test('is not asked again and again when it refuses', () async {
+      final library = await open('sara')
+        ..setStatus(emma, ReadingStatus.reading);
+      await pumpEventQueue();
+      remote
+        ..isRefusing = true
+        ..saves = 0;
+      library.setPage(emma.id, 5);
+      await pumpEventQueue();
+
+      for (var i = 0; i < 5; i++) {
+        remote.put('sara', entryFor(dune, page: i));
+        await pumpEventQueue();
+      }
+
+      expect(library.syncState, SyncState.refused);
+      expect(remote.saves, lessThanOrEqualTo(2));
+    });
+
+    test(
+      'does not get books back that were deleted with the account',
+      () async {
+        final library = await open('sara')
+          ..setStatus(emma, ReadingStatus.reading)
+          ..setStatus(dune, ReadingStatus.reading);
+        await pumpEventQueue();
+
+        // The account is being deleted on another phone.
+        remote.books['sara']!.remove(emma.id);
+        remote.put('sara', remote.books['sara']![dune.id]!);
+        await pumpEventQueue();
+
+        expect(remote.books['sara']!.keys, [dune.id]);
+        expect(library.entries, hasLength(2));
+      },
+    );
+
+    test('lets books of version 1.0.0 meet what it knows', () async {
+      remote.put(
+        'sara',
+        entryFor(emma, status: ReadingStatus.finished, note: 'Loved it'),
+      );
+      SharedPreferences.setMockInitialValues({
+        'saved_v1_sara': jsonEncode([
+          {'id': emma.id, 'title': 'Emma'},
+          {'id': dune.id, 'title': 'Dune'},
+        ]),
+      });
+      store = LibraryStore(
+        await SharedPreferences.getInstance(),
+        now: () => later,
+      );
+      clock = later;
+
+      final library = await open('sara');
+
+      expect(library.entryOf(emma.id)!.status, ReadingStatus.finished);
+      expect(remote.books['sara']![emma.id]!.note, 'Loved it');
+      expect(remote.books['sara']![dune.id], isNotNull);
     });
 
     test('is not needed to read and write', () async {

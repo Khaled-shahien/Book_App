@@ -24,6 +24,9 @@ class BookController extends GetxController {
   final error = RxnString();
   final moreByAuthor = <BookModel>[].obs;
 
+  /// The book with the description, so that it is stored with it.
+  BookModel get complete => book.copyWith(description: description.value);
+
   @override
   void onInit() {
     super.onInit();

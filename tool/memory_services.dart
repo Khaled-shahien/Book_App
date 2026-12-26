@@ -112,13 +112,31 @@ class MemoryAccounts implements AccountService {
   }
 }
 
-/// The online copy of the libraries, which can be offline or refuse.
+/// The online copy of the libraries, which can be offline or refuse. Like
+/// Firestore it keeps what is written offline, shows it at once, and sends it
+/// later whatever the server has by then.
 class MemoryLibrary implements LibraryRemote {
   final books = <String, Map<String, LibraryEntry>>{};
+  final _queue = <(String, LibraryEntry)>[];
   final _changed = StreamController<String>.broadcast();
 
-  bool isOffline = false;
+  bool _isOffline = false;
   bool isRefusing = false;
+
+  /// How often books were sent, also when they were refused.
+  int saves = 0;
+
+  bool get isOffline => _isOffline;
+
+  set isOffline(bool value) {
+    _isOffline = value;
+    if (value) return;
+    for (final (userId, entry) in _queue) {
+      (books[userId] ??= {})[entry.id] = entry;
+    }
+    _queue.clear();
+    books.keys.toList().forEach(_changed.add);
+  }
 
   /// Ends the open streams with an error, like a server that goes away.
   final _errors = StreamController<Object>.broadcast();
@@ -130,8 +148,14 @@ class MemoryLibrary implements LibraryRemote {
     _changed.add(userId);
   }
 
-  RemoteBooks _now(String userId) =>
-      RemoteBooks([...?books[userId]?.values], isFromServer: !isOffline);
+  RemoteBooks _now(String userId) => RemoteBooks([
+    ...{
+      // Without a connection only what this phone wrote is known.
+      if (!isOffline) ...?books[userId],
+      for (final (owner, entry) in _queue)
+        if (owner == userId) entry.id: entry,
+    }.values,
+  ], isFromServer: !isOffline);
 
   @override
   Stream<RemoteBooks> watch(String userId) => Stream.multi((out) {
@@ -158,11 +182,19 @@ class MemoryLibrary implements LibraryRemote {
 
   @override
   Future<void> save(String userId, List<LibraryEntry> entries) async {
+    saves++;
     if (isRefusing) throw const LibraryRefused();
-    if (isOffline) return Completer<void>().future;
-    for (final entry in entries) {
-      // What the server stores is what comes back.
-      put(userId, LibraryEntry.fromJson(entry.toJson())!);
+    // What the server stores is what comes back.
+    final sent = [
+      for (final entry in entries) LibraryEntry.fromJson(entry.toJson())!,
+    ];
+    if (isOffline) {
+      _queue.addAll([for (final entry in sent) (userId, entry)]);
+      _changed.add(userId);
+      return Completer<void>().future;
+    }
+    for (final entry in sent) {
+      put(userId, entry);
     }
   }
 }

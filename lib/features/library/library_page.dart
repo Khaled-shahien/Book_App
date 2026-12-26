@@ -287,13 +287,15 @@ class _EntryTile extends StatelessWidget {
   }
 
   void _bought(BuildContext context) {
-    final library = Get.find<LibraryController>()..markBought(entry.id);
+    final library = Get.find<LibraryController>();
+    final undo = library.undoTo(entry);
+    library.markBought(entry.id);
     ScaffoldMessenger.of(context).say(
       entry.status == null
           ? 'Moved to "${ReadingStatus.wantToRead.label}".'
           : 'Taken off the list.',
       action: 'Undo',
-      onAction: () => library.restore(entry),
+      onAction: undo,
     );
   }
 

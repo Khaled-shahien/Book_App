@@ -7,12 +7,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// What is stored on the phone for one reader.
 class StoredLibrary {
-  const StoredLibrary({this.entries = const [], this.goals = const {}});
+  const StoredLibrary({
+    this.entries = const [],
+    this.goals = const {},
+    this.unmet = const {},
+  });
 
   final List<LibraryEntry> entries;
 
   /// Books the reader wants to finish, by year.
   final Map<int, int> goals;
+
+  /// Ids of books that were collected without knowing what the account has
+  /// about them: before signing in, or with version 1.0.0.
+  final Set<String> unmet;
 }
 
 /// Keeps one library per account on the phone, and one for the guest.
@@ -34,6 +42,7 @@ class LibraryStore {
     try {
       final json = jsonDecode(text) as Map<String, dynamic>;
       final goals = json['goals'];
+      final unmet = json['unmet'];
       return StoredLibrary(
         entries: [
           for (final item in json['entries'] as List)
@@ -45,6 +54,7 @@ class LibraryStore {
               if ((int.tryParse(key), value) case (final int year, final int n))
                 year: n,
         },
+        unmet: {if (unmet is List) ...unmet.whereType<String>()},
       );
     } catch (e, st) {
       AppLogger.reportError(e, st, reason: 'library of the phone unreadable');
@@ -62,6 +72,7 @@ class LibraryStore {
         for (final MapEntry(:key, :value) in library.goals.entries)
           '$key': value,
       },
+      if (library.unmet.isNotEmpty) 'unmet': [...library.unmet],
     }),
   );
 
@@ -104,6 +115,7 @@ class LibraryStore {
             toBuy: inCart.contains(book.id),
           ),
       ],
+      unmet: {...books.keys},
     );
     if (await write(owner, library)) {
       await _prefs.remove(oldSavedKey(owner));

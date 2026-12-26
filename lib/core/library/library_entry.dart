@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:book_app/core/models/book_model.dart';
+import 'package:flutter/widgets.dart' show StringCharacters;
 
 enum ReadingStatus {
   reading('Reading'),
@@ -28,7 +29,12 @@ class LibraryEntry {
     this.removed = false,
   });
 
+  /// In characters as a reader counts them.
   static const longestNote = 2000;
+
+  /// Limits of firestore.rules, which refuses what is above them.
+  static const _longestStoredNote = 16000;
+  static const _highestPage = 100000;
 
   final BookModel book;
   final DateTime addedAt;
@@ -81,22 +87,56 @@ class LibraryEntry {
     removed: removed ?? this.removed,
   );
 
-  /// This entry, with what it lacks taken from [other].
-  LibraryEntry filledFrom(LibraryEntry other) => copyWith(
-    status: () => status ?? other.status,
-    toBuy: toBuy || other.toBuy,
-    page: math.max(page, other.page),
-    myRating: myRating == 0 ? other.myRating : myRating,
-    note: note.isEmpty ? other.note : note,
-    startedAt: () => startedAt ?? other.startedAt,
-    finishedAt: () => finishedAt ?? other.finishedAt,
-  );
+  /// One entry out of two that were written without knowing of each other.
+  /// This one is the newer.
+  LibraryEntry joinedWith(LibraryEntry older) {
+    // A plan to read a book does not undo having read it.
+    final (main, other) =
+        status == null ||
+            (status == ReadingStatus.wantToRead && older.status != null)
+        ? (
+            older.status == null ? this : older,
+            older.status == null ? older : this,
+          )
+        : (this, older);
+    final description = main.book.description.isEmpty
+        ? other.book.description
+        : main.book.description;
+    return LibraryEntry(
+      book: main.book.copyWith(description: description),
+      addedAt: older.addedAt,
+      updatedAt: updatedAt,
+      status: main.status,
+      toBuy: toBuy || older.toBuy,
+      page: main.status == other.status
+          ? math.max(page, older.page)
+          : main.page,
+      myRating: myRating == 0 ? older.myRating : myRating,
+      note: switch ((older.note, note)) {
+        (final before, final now) when before.contains(now) => before,
+        (final before, final now) when now.contains(before) => now,
+        (final before, final now) => limitNote('$before\n\n$now'),
+      },
+      startedAt: main.startedAt ?? other.startedAt,
+      finishedAt: main.status == ReadingStatus.finished
+          ? main.finishedAt ?? other.finishedAt
+          : main.finishedAt,
+    );
+  }
+
+  /// [note] cut to what can be stored, never inside a character.
+  static String limitNote(String note) {
+    final short = note.characters.take(longestNote).toString();
+    return short.length <= _longestStoredNote
+        ? short
+        : String.fromCharCodes(short.runes.take(_longestStoredNote ~/ 2));
+  }
 
   Map<String, dynamic> toJson() => {
     'book': book.toStorage(),
     'status': ?status?.name,
     'toBuy': toBuy,
-    'page': page,
+    'page': page.clamp(0, _highestPage),
     'myRating': myRating,
     'note': note,
     'addedAt': addedAt.millisecondsSinceEpoch,
@@ -128,7 +168,7 @@ class LibraryEntry {
           time(json['updatedAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
       status: ReadingStatus.values.asNameMap()[json['status']],
       toBuy: json['toBuy'] == true,
-      page: number(json['page'], 100000),
+      page: number(json['page'], _highestPage),
       myRating: number(json['myRating'], 5),
       note: note is String ? note : '',
       startedAt: time(json['startedAt']),

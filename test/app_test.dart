@@ -147,6 +147,45 @@ void main() {
       expect(find.text('Mine'), findsOneWidget);
     });
 
+    testWidgets('put on the wrong shelf goes back to its page', (tester) async {
+      await app.collect([
+        entryFor(testBooks[0], status: ReadingStatus.reading, page: 120),
+      ]);
+      await app.open(tester);
+      await tester.openBookNamed('Emma');
+
+      await tester.tapAndSettle(chip('Finished'));
+      await tester.tapAndSettle(find.text('Undo'));
+
+      expect(find.text('Page 120 of 300, 40%'), findsOneWidget);
+    });
+
+    testWidgets('finished by mistake goes back to its page', (tester) async {
+      await app.collect([
+        entryFor(testBooks[0], status: ReadingStatus.reading, page: 120),
+      ]);
+      await app.open(tester);
+
+      await tester.tapAndSettle(find.text('Update page'));
+      await tester.tapAndSettle(find.text('I finished it'));
+      await tester.tapAndSettle(find.text('Undo'));
+
+      expect(find.text('Page 120 of 300, 40%'), findsOneWidget);
+    });
+
+    testWidgets('is stored with the description of its page', (tester) async {
+      app.catalog.descriptions[testBooks[0].id] = 'A match maker.';
+      await app.open(tester);
+      await tester.openBookNamed('Emma');
+
+      await tester.tapAndSettle(filled('Want to read'));
+
+      expect(
+        app.library.entryOf(testBooks[0].id)!.book.description,
+        'A match maker.',
+      );
+    });
+
     testWidgets('to buy moves to the shelf once it is there', (tester) async {
       await app.open(tester);
       await tester.openBookNamed('Emma');
@@ -202,6 +241,9 @@ void main() {
       await app.open(tester);
       await tester.search('du');
 
+      expect(find.text('Type at least 3 letters'), findsOneWidget);
+
+      await tester.search('?!()');
       expect(find.text('Type at least 3 letters'), findsOneWidget);
     });
 
