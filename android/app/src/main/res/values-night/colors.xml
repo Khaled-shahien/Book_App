@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The same colors as AppColors in lib/core/theme/app_theme.dart. -->
+    <color name="paper">#121117</color>
+</resources>
