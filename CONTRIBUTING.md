@@ -7,14 +7,17 @@ Thank you for considering contributing to this project!
 2. Clone your fork: `git clone https://github.com/YOUR_USERNAME/REPO_NAME.git`.
 3. Create a branch: `git checkout -b feat/your-feature`.
 4. Make your changes following the code standards below.
-5. Run `flutter analyze` and `flutter test`; both must pass before review.
+5. Run `dart format lib test tool`, `flutter analyze` and `flutter test`; all must
+   pass before review. After a change to `firestore.rules`, also run the tests
+   in `firestore-tests/`.
 6. Commit using Conventional Commits format.
-7. Push and open a Pull Request targeting `develop`.
+7. Push and open a Pull Request targeting `main`.
 
 ## Code Standards
 - Follow the existing feature-first structure under `lib/features`.
 - Keep shared code in `lib/core` when it is reused across features.
-- Use the existing GetX controller and binding patterns for state and routing.
+- Use GetX for state and routing, and keep controllers free of widgets.
+- Never write to the library outside `LibraryController`.
 - Handle network and Firebase failures explicitly.
 - Write focused tests for controllers, services, and user-facing flows.
 - Avoid hardcoded secrets, tokens, and environment-specific configuration.
