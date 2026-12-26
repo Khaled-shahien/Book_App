@@ -29,6 +29,15 @@ void main() {
     return discover;
   }
 
+  test('does not wait for every row when the catalog is too slow', () async {
+    catalog.failure = const TimeoutFailure();
+
+    final discover = await start();
+
+    expect(catalog.queries, isEmpty, reason: 'only the first row was tried');
+    expect(discover.lists.last.error.value, const TimeoutFailure().message);
+  });
+
   test('fills the rows and keeps them for the next start', () async {
     final first = await start();
     expect(first.lists.first.books, isNotEmpty);

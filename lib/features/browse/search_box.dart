@@ -26,7 +26,7 @@ class _SearchBoxState extends State<SearchBox> {
 
   void _submit(String value) {
     final text = value.trim();
-    if (text.length < BookQuery.minimumLength) {
+    if (BookQuery.words(text).length < BookQuery.minimumLength) {
       setState(
         () => _error = 'Type at least ${BookQuery.minimumLength} letters',
       );

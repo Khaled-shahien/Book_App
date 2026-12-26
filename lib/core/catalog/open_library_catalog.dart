@@ -9,7 +9,8 @@ import 'package:dio/dio.dart';
 /// [BookCatalog] on the public Open Library API, which needs no key.
 ///
 /// * Timeouts on connect, send and receive.
-/// * Transient errors are tried again, with a growing pause.
+/// * Transient errors are tried again, with a growing pause. An answer that
+///   takes too long is not: the reader has waited enough.
 /// * Every error becomes a typed [Failure]; raw exceptions never leak.
 class OpenLibraryCatalog implements BookCatalog {
   OpenLibraryCatalog({
@@ -90,27 +91,15 @@ class OpenLibraryCatalog implements BookCatalog {
 
   /// The search language of Open Library, built so that no word typed by a
   /// reader can act as an operator or break the search.
-  static String toQueryText(BookQuery query) {
-    String words(String text) => text
-        .replaceAll(RegExp(r'[\\/:"(){}\[\]^~*?!|&<>]'), ' ')
-        .split(RegExp(r'\s+'))
-        .map(
-          (word) => const {'AND', 'OR', 'NOT', 'TO'}.contains(word)
-              ? word.toLowerCase()
-              : word.replaceFirst(RegExp('^[-+]+'), ''),
-        )
-        .where((word) => word.isNotEmpty)
-        .join(' ');
-
-    return [
-      if (words(query.text) case final text when text.isNotEmpty) text,
-      if (query.author case final author?) 'author:"${words(author)}"',
-      if (query.subject case final subject?) 'subject:"${words(subject)}"',
-      if (query.newSince case final year?) 'first_publish_year:[$year TO *]',
-      if (query.freeOnly) 'ebook_access:public',
-      if (query.language case final language?) 'language:${language.code}',
-    ].join(' AND ');
-  }
+  static String toQueryText(BookQuery query) => [
+    if (BookQuery.words(query.text) case final text when text.isNotEmpty) text,
+    if (query.author case final author?) 'author:"${BookQuery.words(author)}"',
+    if (query.subject case final subject?)
+      'subject:"${BookQuery.words(subject)}"',
+    if (query.newSince case final year?) 'first_publish_year:[$year TO *]',
+    if (query.freeOnly) 'ebook_access:public',
+    if (query.language case final language?) 'language:${language.code}',
+  ].join(' AND ');
 
   static String? _sortKey(BookQuery query) => switch (query.sort) {
     BookSort.mostRead => 'readinglog',
@@ -140,7 +129,8 @@ class OpenLibraryCatalog implements BookCatalog {
         if (e.type == DioExceptionType.cancel) rethrow;
         final failure = toFailure(e);
         final isTransient = switch (failure) {
-          NetworkFailure() || TimeoutFailure() => true,
+          NetworkFailure() => true,
+          TimeoutFailure() => e.type != DioExceptionType.receiveTimeout,
           _ => (e.response?.statusCode ?? 0) >= 500,
         };
         if (isTransient && attempt < maxRetries) {

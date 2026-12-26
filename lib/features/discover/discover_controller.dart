@@ -100,11 +100,11 @@ class DiscoverController extends GetxController {
     }
     Failure? failure;
     for (final list in waiting) {
-      if (failure is NetworkFailure) {
-        // Without a connection the other rows need not be tried.
+      if (failure is NetworkFailure || failure is TimeoutFailure) {
+        // The other rows would only make the reader wait for the same answer.
         list
           ..isLoading.value = false
-          ..error.value = failure.message;
+          ..error.value = failure!.message;
         continue;
       }
       failure = await _loadList(list) ?? failure;

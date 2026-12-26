@@ -282,6 +282,13 @@ void main() {
       expect(server.requests, hasLength(3));
     });
 
+    test('a catalog that is too slow is not asked three times', () async {
+      final (catalog, server) = _catalog([DioExceptionType.receiveTimeout]);
+
+      await expectLater(catalog.trending(), throwsA(isA<TimeoutFailure>()));
+      expect(server.requests, hasLength(1));
+    });
+
     test('every error has its own words', () async {
       expect(
         await failureOf(List.filled(3, DioExceptionType.connectionError)),

@@ -41,6 +41,18 @@ class BookQuery {
   /// Shorter searches are refused by the catalog.
   static const minimumLength = 3;
 
+  /// [text] without anything the search would read as an operator.
+  static String words(String text) => text
+      .replaceAll(RegExp(r'[\\/:"(){}\[\]^~*?!|&<>]'), ' ')
+      .split(RegExp(r'\s+'))
+      .map(
+        (word) => const {'AND', 'OR', 'NOT', 'TO'}.contains(word)
+            ? word.toLowerCase()
+            : word.replaceFirst(RegExp('^[-+]+'), ''),
+      )
+      .where((word) => word.isNotEmpty)
+      .join(' ');
+
   /// Words typed by the reader: a title, an author, an ISBN.
   final String text;
   final String? author;
