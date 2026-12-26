@@ -23,6 +23,7 @@ class _AuthPageState extends State<AuthPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _again = TextEditingController();
+  final _againFocus = FocusNode();
   late final _tag = '${identityHashCode(this)}';
   late final _auth = Get.put(
     AuthFormController(Get.find<SessionController>().service),
@@ -36,6 +37,7 @@ class _AuthPageState extends State<AuthPage> {
     for (final text in [_name, _email, _password, _again]) {
       text.dispose();
     }
+    _againFocus.dispose();
     Get.delete<AuthFormController>(tag: _tag);
     super.dispose();
   }
@@ -156,12 +158,16 @@ class _AuthPageState extends State<AuthPage> {
                       validator: isNew
                           ? Validators.newPassword
                           : Validators.loginPassword,
-                      onFieldSubmitted: isNew ? null : (_) => _submit(),
+                      // The next thing on the page is the button that shows
+                      // the password.
+                      onFieldSubmitted: (_) =>
+                          isNew ? _againFocus.requestFocus() : _submit(),
                     ),
                     if (isNew) ...[
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _again,
+                        focusNode: _againFocus,
                         obscureText: !_isPasswordShown,
                         decoration: const InputDecoration(
                           labelText: 'Password again',

@@ -136,9 +136,21 @@ class FirebaseAccountService implements AccountService {
     if (user == null) return;
     // First, because Firebase refuses to delete an account whose session is
     // old, and by then the books would already be gone.
-    await user.reauthenticateWithCredential(
-      EmailAuthProvider.credential(email: user.email ?? '', password: password),
-    );
+    try {
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(
+          email: user.email ?? '',
+          password: password,
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      final text = AuthErrorMapper.message(e.code);
+      throw AccountFailure(
+        text == AuthErrorMapper.invalidCredentials
+            ? AuthErrorMapper.wrongPassword
+            : text,
+      );
+    }
     await _deleteBooks(user.uid);
     await _onServer(
       (transaction) async => transaction.delete(_profile(user.uid)),

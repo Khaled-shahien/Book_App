@@ -5,6 +5,9 @@
 abstract final class AuthErrorMapper {
   static const invalidCredentials = 'The email or password is not right.';
 
+  /// For someone who is signed in, where only the password was asked.
+  static const wrongPassword = 'The password is not right.';
+
   static String message(String code) => switch (code) {
     'invalid-credential' ||
     'invalid-login-credentials' ||

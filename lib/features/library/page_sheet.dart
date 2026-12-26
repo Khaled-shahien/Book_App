@@ -22,14 +22,23 @@ class _PageSheet extends StatefulWidget {
 
 class _PageSheetState extends State<_PageSheet> {
   final _form = GlobalKey<FormState>();
-  late final _page = TextEditingController(
-    text: widget.entry.page == 0 ? '' : '${widget.entry.page}',
+  late final _page = _selected(
+    widget.entry.page == 0 ? '' : '${widget.entry.page}',
   );
   late final _pages = TextEditingController(
     text: widget.entry.book.pageCount == 0
         ? ''
         : '${widget.entry.book.pageCount}',
   );
+
+  /// All of [text] selected, so that typing the new page replaces it.
+  static TextEditingController _selected(String text) =>
+      TextEditingController.fromValue(
+        TextEditingValue(
+          text: text,
+          selection: TextSelection(baseOffset: 0, extentOffset: text.length),
+        ),
+      );
 
   @override
   void dispose() {

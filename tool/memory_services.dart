@@ -102,7 +102,7 @@ class MemoryAccounts implements AccountService {
     await _act();
     final account = current!;
     if (passwords[account.email] != password) {
-      throw const AccountFailure('The email or password is not right.');
+      throw const AccountFailure('The password is not right.');
     }
     if (library case final MemoryLibrary library) {
       library.books.remove(account.id);

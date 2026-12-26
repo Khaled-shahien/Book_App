@@ -167,6 +167,12 @@ void main() {
       await app.open(tester);
 
       await tester.tapAndSettle(find.text('Update page'));
+      final page = tester.widget<EditableText>(find.byType(EditableText).first);
+      expect(
+        page.controller.selection.textInside('120'),
+        '120',
+        reason: 'typing replaces the old page',
+      );
       await tester.tapAndSettle(find.text('I finished it'));
       await tester.tapAndSettle(find.text('Undo'));
 
@@ -421,6 +427,26 @@ void main() {
       expect(app.accounts.accounts, hasLength(2));
     });
 
+    testWidgets('is created without leaving the keyboard', (tester) async {
+      await app.open(tester);
+      await tester.openTab(AppTab.account);
+      await tester.tapAndSettle(find.text('Create an account'));
+
+      await tester.tapAndSettle(find.byType(TextFormField).first);
+      for (final (text, action) in [
+        ('Mona', TextInputAction.next),
+        ('mona@example.com', TextInputAction.next),
+        ('secret-22', TextInputAction.next),
+        ('secret-22', TextInputAction.done),
+      ]) {
+        tester.testTextInput.enterText(text);
+        await tester.testTextInput.receiveAction(action);
+        await tester.pumpAndSettle();
+      }
+
+      expect(app.accounts.current?.name, 'Mona');
+    });
+
     testWidgets('asks for the address before sending a link', (tester) async {
       await app.open(tester);
       await openSignIn(tester);
@@ -456,6 +482,7 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'wrong');
       await tester.tapAndSettle(filled('Delete'));
+      expect(find.text('The password is not right.'), findsOneWidget);
       expect(app.accounts.accounts, isNotEmpty);
 
       await tester.enterText(find.byType(TextFormField), saraPassword);
