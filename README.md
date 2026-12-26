@@ -86,6 +86,14 @@ sample account is in the file:
 flutter run -t tool/demo_main.dart
 ```
 
+To try the real account code without touching a project, start the emulators
+of Firebase (they need Java 21) and an Android emulator:
+
+```bash
+firebase emulators:start --config firebase.emulator.json --project demo-book
+flutter run --dart-define=USE_FIREBASE_EMULATOR=true
+```
+
 For real accounts, create the configuration of your own Firebase project with
 `flutterfire configure`. The files are ignored by git and must stay out of it.
 Then deploy the rules, as described in [docs/RELEASING.md](docs/RELEASING.md).

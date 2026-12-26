@@ -4,11 +4,17 @@ import 'package:book_app/core/account/firebase_account_service.dart';
 import 'package:book_app/core/catalog/open_library_catalog.dart';
 import 'package:book_app/core/library/library_remote.dart';
 import 'package:book_app/core/utils/app_logger.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Uses the Firebase emulators of the computer that runs the Android emulator,
+/// never a real project: `--dart-define=USE_FIREBASE_EMULATOR=true`.
+const _useEmulator = bool.fromEnvironment('USE_FIREBASE_EMULATOR');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,7 +49,25 @@ Future<void> main() async {
 /// only without accounts.
 Future<bool> _startFirebase() async {
   try {
-    await Firebase.initializeApp();
+    try {
+      await Firebase.initializeApp();
+    } catch (_) {
+      if (!_useEmulator) rethrow;
+      // The emulators take any project whose name begins with "demo-".
+      await Firebase.initializeApp(
+        options: const FirebaseOptions(
+          apiKey: 'demo',
+          appId: '1:1:android:1',
+          messagingSenderId: '1',
+          projectId: 'demo-book',
+        ),
+      );
+    }
+    if (_useEmulator) {
+      const host = '10.0.2.2';
+      FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+      await FirebaseAuth.instance.useAuthEmulator(host, 9099);
+    }
     return true;
   } catch (e, st) {
     AppLogger.reportError(e, st, reason: 'no Firebase in this build');
