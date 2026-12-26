@@ -101,6 +101,6 @@ lcov.info
 android/key.properties
 **/upload-keystore*
 
-# Local --dart-define-from-file configs (only *.example.json are committed)
-env/*.json
-!env/*.example.json
+# Tests of the Firestore rules
+firestore-tests/node_modules/
+*-debug.log

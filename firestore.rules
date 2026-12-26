@@ -1,9 +1,12 @@
 rules_version = '2';
 
-// Locked-down rules for Book App. Deploy with:
-//   firebase deploy --only firestore:rules
-// (human action — see docs/HUMAN_ACTIONS.md). Test locally first with the
-// emulator: firebase emulators:start --only firestore
+// Rules of Book App. Their tests are in firestore-tests/. Deploy with:
+//   firebase deploy --only firestore:rules --config firebase.emulator.json --project <project>
+//
+//   users/{uid}               the profile of an account
+//   users/{uid}/books/{id}    one book of its library
+//
+// Everything that is not named here is denied.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -45,6 +48,77 @@ service cloud.firestore {
 
       // Required for in-app account deletion.
       allow delete: if isOwner();
+
+      // A book with everything its reader noted, as LibraryEntry.toJson()
+      // writes it. The limits keep a changed app from storing files here.
+      match /books/{bookId} {
+        function data() {
+          return request.resource.data;
+        }
+
+        function isText(value, most) {
+          return value is string && value.size() <= most;
+        }
+
+        function isNumber(value, most) {
+          return value is number && value >= 0 && value <= most;
+        }
+
+        // Milliseconds since 1970, up to the year 2100.
+        function isTime(value) {
+          return value is int && value >= 0 && value <= 4102444800000;
+        }
+
+        function isBook(book) {
+          return book is map
+            && book.keys().hasOnly(
+                 ['id', 'title', 'authors', 'coverUrl', 'description', 'year',
+                  'subjects', 'rating', 'ratingsCount', 'pageCount', 'access',
+                  'source'])
+            && book.keys().hasAll(['id', 'title'])
+            && book.id == bookId
+            && isText(book.title, 2000)
+            && isText(book.get('coverUrl', ''), 2000)
+            && isText(book.get('description', ''), 4000)
+            && isText(book.get('access', ''), 40)
+            && isText(book.get('source', ''), 40)
+            && isNumber(book.get('year', 0), 9999)
+            && isNumber(book.get('rating', 0), 5)
+            && isNumber(book.get('ratingsCount', 0), 1000000000)
+            && isNumber(book.get('pageCount', 0), 100000)
+            && book.get('authors', []) is list
+            && book.get('authors', []).size() <= 20
+            && book.get('subjects', []) is list
+            && book.get('subjects', []).size() <= 20;
+        }
+
+        function isEntry() {
+          return bookId.matches('^[A-Za-z0-9_-]{1,64}$')
+            && data().keys().hasOnly(
+                 ['book', 'status', 'toBuy', 'page', 'myRating', 'note',
+                  'addedAt', 'updatedAt', 'startedAt', 'finishedAt', 'removed'])
+            && data().keys().hasAll(
+                 ['book', 'toBuy', 'page', 'myRating', 'note', 'addedAt',
+                  'updatedAt', 'removed'])
+            && isBook(data().book)
+            && data().get('status', 'reading') in
+                 ['reading', 'wantToRead', 'finished']
+            && data().toBuy is bool
+            && data().removed is bool
+            && isNumber(data().page, 100000)
+            && isNumber(data().myRating, 5)
+            // 2000 characters as a reader counts them, which can be made of
+            // several each.
+            && isText(data().note, 16000)
+            && isTime(data().addedAt)
+            && isTime(data().updatedAt)
+            && isTime(data().get('startedAt', 0))
+            && isTime(data().get('finishedAt', 0));
+        }
+
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner() && isEntry();
+      }
     }
 
     // Deny everything else by default.
