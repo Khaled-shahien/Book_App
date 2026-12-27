@@ -21,7 +21,7 @@ From the release build on Android, with real books of the catalog.
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/05-subjects.png" width="200" alt="Subjects, bound in cloth"> | <img src="docs/screenshots/06-finished.png" width="200" alt="Finished books with ratings"> | <img src="docs/screenshots/07-dark.png" width="200" alt="A book in the dark theme"> | <img src="docs/screenshots/08-welcome.png" width="200" alt="The first page"> |
 
-## What it does
+## Features
 
 - **Discover:** what readers look up today, new books, books that are free to
   read, and two subjects to wander through. The rows are kept on the phone and
@@ -36,12 +36,14 @@ From the release build on Android, with real books of the catalog.
   phones. Signing in takes the books you collected as a guest along.
 - Light and dark, large text up to 200%, screen readers, phones and tablets.
 
-## How it is built
+## Tech stack
 
 - Flutter and Dart (CI pins Flutter 3.47.9), GetX for state and routing
 - Open Library over HTTPS with Dio: retries, cancellation, typed failures
 - `shared_preferences` for the library on the phone
 - Firebase Authentication and Cloud Firestore for accounts, both optional
+
+## Architecture
 
 ```text
 lib/
@@ -67,7 +69,7 @@ the newer change of a book wins, and a removed book leaves a mark so that the
 others learn about it. The reasons behind the larger choices are in
 [docs/DECISIONS.md](docs/DECISIONS.md).
 
-## Run it
+## Getting started
 
 You need Flutter 3.47 or newer. Nothing else: without a Firebase project the app
 runs without accounts.
@@ -98,7 +100,7 @@ For real accounts, create the configuration of your own Firebase project with
 `flutterfire configure`. The files are ignored by git and must stay out of it.
 Then deploy the rules, as described in [docs/RELEASING.md](docs/RELEASING.md).
 
-## Tests
+## Testing
 
 ```bash
 dart format --output=none --set-exit-if-changed lib test tool
@@ -122,7 +124,7 @@ npm run test:emulator
 CI runs all of this for every pull request, and builds the Android App Bundle
 and an unsigned iOS release.
 
-## Good to know
+## Project status
 
 - Open Library is written by volunteers. Some books have no cover, no
   description or a wrong number of pages; the page number can be corrected.
@@ -139,5 +141,7 @@ Internet Archive. Fonts: [Inter](assets/fonts/OFL-Inter.txt) and
 ## License
 
 Released under the [MIT License](LICENSE).
+
+## Maintainer
 
 Built and maintained by [Khaled Shahien](https://github.com/Khaled-shahien).
